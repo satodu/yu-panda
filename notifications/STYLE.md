@@ -158,3 +158,34 @@ The reference is `notifications/NotificationCard.qml` in this repo (version of
 2026-11-25, style driven). `WindowRounding.js` is no longer used by the card:
 corners come from the style, not from Hyprland rounding. Leave the old file in
 the overlay or delete it; nothing imports it.
+
+## Shape and motion per style (stage 2)
+
+The card reads `shape`, `chamferSize`, `chamferCorners`, `edgeRoughness`,
+`motionKind`, `glow` from `YuStyle.current` (defaults if a style lacks them:
+rect, 0, all, 0, cut, 0).
+
+- `shape: "rect"` (Oriental Brutalismo): the rounded `Rectangle` with border,
+  hard offset shadow (level 2) and a bar countdown.
+- `shape: "chamfer"` (Galdr): fill and 1px outline are one `ShapePath` polygon
+  (`PathSvg`) with 45-degree cuts of `chamferSize * us` px; `diagonal` cuts top
+  right and bottom left, `all` four. The stroke is on the same path, so no clip
+  cuts it. Behind it, three accent strokes at low alpha scaled by `glow` (static,
+  no pulse), plus a facet hairline 4px inside. The countdown bar runs between the
+  bottom cuts.
+- `shape: "ink"` (Shizuka): a rounded perimeter sampled every 6px and pushed
+  inward by deterministic value noise (`edgeRoughness`), seeded from the
+  notification id, app and summary, so repaints never change the edge. A wash
+  halo sits under the body. The countdown is an ink drop that shrinks, trailing a
+  tapering brush stroke that drains.
+- `motionKind` plays inside the card (popups only, `compact: true`); the popup
+  list adds no enter transition. `cut`: 45-degree mask wipe from the edge the
+  popup slides from plus a 28px slide, no fade, no bounce. `settle`: blur to
+  sharp, opacity and a 14px drop, `520 ms * motionScale` capped at 1200 ms, no
+  bounce. `bloom`: scale 0.88 to 1 with opacity (no style uses it yet). Reduced
+  motion (`Motion.reduce`) and `motionScale` 0 skip the entrance. A `settle`
+  style leaves by fading in place; the others are flicked off the edge.
+- `NotificationPopups.qml` grows the layer surface by `bleed` (12 px * `us`, never
+  above the 16 px inset) on every side and shrinks the margins by the same amount,
+  so the hard shadow and the glow are not clipped and the cards do not move.
+  Namespace stays `ryoku-notifications`.

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell.Services.Notifications
 import shell.services
 import "../../components"
@@ -10,7 +11,8 @@ import "../../styles"
 // User fork of the shipped NotificationCard (same API/behaviour), restyled and
 // driven by the active yu-panda style (YuStyle.current): corner radius, border,
 // hard/soft shadow, padding, gap, type (weight, letter-spacing, casing),
-// countdown/indicator and motion all come from the style. Colours come from
+// countdown/indicator, outline shape (rect, chamfer polygon, ink edge) and
+// entrance motion (cut, settle, bloom) all come from the style. Colours come from
 // YuStyle.accent / YuStyle.surface / YuStyle.colorFor() and Theme. Shared by
 // the popups and the history panel.
 Rectangle {
@@ -46,8 +48,29 @@ Rectangle {
         readonly property bool uppercaseLabels: false
         readonly property real motionScale: 1.0
         readonly property string indicator: "ink"
+        readonly property string shape: "rect"
+        readonly property int chamferSize: 0
+        readonly property string chamferCorners: "all"
+        readonly property real edgeRoughness: 0
+        readonly property string motionKind: "cut"
+        readonly property real glow: 0
     }
     readonly property var st: YuStyle.current || fallbackStyle
+    // Read a style property, with a default when the style object lacks it
+    // (an older style file without the shape/motion rows).
+    function sv(name, def) { const v = card.st[name]; return v === undefined || v === null ? def : v; }
+
+    readonly property string shapeKind: String(card.sv("shape", "rect"))
+    readonly property bool isChamfer: card.shapeKind === "chamfer"
+    readonly property bool isInk: card.shapeKind === "ink"
+    // Chamfer and ink draw their own fill and outline as a Shape.
+    readonly property bool drawn: (card.isChamfer || card.isInk) && !card.unifiedFrame
+    readonly property real chamferPx: card.isChamfer ? Math.max(0, Number(card.sv("chamferSize", 0))) * card.us : 0
+    readonly property bool diagonalCuts: card.sv("chamferCorners", "all") === "diagonal"
+    readonly property real roughness: Math.max(0, Math.min(1, Number(card.sv("edgeRoughness", 0))))
+    readonly property real glowK: Math.max(0, Math.min(1, Number(card.sv("glow", 0))))
+    readonly property string motionKind: String(card.sv("motionKind", "cut"))
+    readonly property real motionK: Math.max(0, Number(card.sv("motionScale", 1)))
 
     // Style to card scale: the contract numbers are sized for docks, so the
     // card takes half of padding and gap.
@@ -141,10 +164,10 @@ Rectangle {
         easing.type: Easing.Linear
     }
 
-    radius: card.unifiedFrame ? 0 : card.cornerRadius
-    border.width: card.unifiedFrame ? 0 : card.borderW
+    radius: (card.unifiedFrame || card.drawn) ? 0 : card.cornerRadius
+    border.width: (card.unifiedFrame || card.drawn) ? 0 : card.borderW
     border.color: card.lineColor
-    color: card.unifiedFrame ? "transparent" : card.surfaceColor
+    color: (card.unifiedFrame || card.drawn) ? "transparent" : card.surfaceColor
     implicitHeight: Math.max(body.implicitHeight, card.avatarSize) + card.pad * 2
     Behavior on implicitHeight { enabled: card.ready; NumberAnimation { duration: card.ms(Motion.rowReveal); easing.type: Motion.rowRevealCurve } }
 
@@ -152,13 +175,284 @@ Rectangle {
     // Drawn behind the card, outside its bounds.
     Rectangle {
         z: -1
-        visible: !card.unifiedFrame && card.st.shadowLevel > 0
+        visible: !card.unifiedFrame && !card.drawn && card.st.shadowLevel > 0
         x: card.st.shadowLevel >= 2 ? 4 * card.us : 0
         y: card.st.shadowLevel >= 2 ? 4 * card.us : 2 * card.us
         width: card.width
         height: card.height
         radius: card.radius
         color: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, card.st.shadowLevel >= 2 ? 0.45 : 0.15)
+    }
+
+    // ---- Outline geometry (chamfer polygon, ink edge) ----------------------
+
+    // Chamfered polygon as an SVG path, inset by half the stroke so a 1px
+    // outline on the same path stays inside the card bounds. "diagonal" cuts
+    // top right and bottom left; "all" cuts four corners.
+    function chamferPath(w, h, inset) {
+        const c = card.chamferPx;
+        const x0 = inset, y0 = inset, x1 = w - inset, y1 = h - inset;
+        const tl = !card.diagonalCuts, br = !card.diagonalCuts;
+        const f = v => v.toFixed(2);
+        let d = "";
+        d += tl ? "M " + f(x0) + " " + f(y0 + c) + " L " + f(x0 + c) + " " + f(y0)
+                : "M " + f(x0) + " " + f(y0);
+        d += " L " + f(x1 - c) + " " + f(y0) + " L " + f(x1) + " " + f(y0 + c);
+        d += br ? " L " + f(x1) + " " + f(y1 - c) + " L " + f(x1 - c) + " " + f(y1)
+                : " L " + f(x1) + " " + f(y1);
+        d += " L " + f(x0 + c) + " " + f(y1) + " L " + f(x0) + " " + f(y1 - c) + " Z";
+        return d;
+    }
+
+    // Deterministic 1D value noise, 0..1. No Math.random: the same seed and
+    // position always give the same value, so a repaint never changes the edge.
+    function hash01(i, seed) {
+        const s = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453;
+        return s - Math.floor(s);
+    }
+    function vnoise(u, seed) {
+        const a = u / 17, i = Math.floor(a), t0 = a - i, t = t0 * t0 * (3 - 2 * t0);
+        const n1 = card.hash01(i, seed) * (1 - t) + card.hash01(i + 1, seed) * t;
+        const b = u / 5.3, j = Math.floor(b), g0 = b - j, g = g0 * g0 * (3 - 2 * g0);
+        const n2 = card.hash01(j, seed + 9) * (1 - g) + card.hash01(j + 1, seed + 9) * g;
+        return n1 * 0.7 + n2 * 0.3;
+    }
+
+    // Per-card seed from the notification, stable for its whole life.
+    readonly property int inkSeed: {
+        const n = card.n();
+        const key = String(n.id !== undefined ? n.id : "") + "|" + (n.appName || "") + "|" + (n.summary || "");
+        let hsh = 7;
+        for (let i = 0; i < key.length; i++)
+            hsh = (hsh * 31 + key.charCodeAt(i)) % 9973;
+        return hsh;
+    }
+
+    // Brush-like closed outline: a rounded-rect perimeter sampled every few px,
+    // each sample pushed inward by `amp` * noise (so it never leaves the bounds).
+    function inkPath(w, h, r0, amp, seed) {
+        const step = 6;
+        const r = Math.max(0, Math.min(r0, w / 2, h / 2));
+        const pts = [];
+        const seg = (x0, y0, x1, y1, nx, ny) => {
+            const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / step));
+            for (let k = 0; k < n; k++) {
+                const t = k / n;
+                pts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, nx, ny]);
+            }
+        };
+        const arc = (cx, cy, a0, a1) => {
+            const n = Math.max(2, Math.round(r * Math.abs(a1 - a0) / step));
+            for (let k = 0; k < n; k++) {
+                const a = a0 + (a1 - a0) * k / n;
+                pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a), -Math.cos(a), -Math.sin(a)]);
+            }
+        };
+        seg(r, 0, w - r, 0, 0, 1);
+        arc(w - r, r, -Math.PI / 2, 0);
+        seg(w, r, w, h - r, -1, 0);
+        arc(w - r, h - r, 0, Math.PI / 2);
+        seg(w - r, h, r, h, 0, -1);
+        arc(r, h - r, Math.PI / 2, Math.PI);
+        seg(0, h - r, 0, r, 1, 0);
+        arc(r, r, Math.PI, Math.PI * 1.5);
+        let d = "";
+        for (let i = 0; i < pts.length; i++) {
+            const q = pts[i];
+            const nz = card.vnoise(i * step, seed);
+            const o = amp * nz * nz * 1.6; // squared: mostly calm, a few deep bites
+            d += (i === 0 ? "M " : " L ") + (q[0] + q[2] * o).toFixed(1) + " " + (q[1] + q[3] * o).toFixed(1);
+        }
+        return d + " Z";
+    }
+
+    // Closed blob (the ink drop of the countdown), radius perturbed by noise.
+    function blobPath(cx, cy, rad, seed) {
+        let d = "";
+        const n = 22;
+        for (let i = 0; i < n; i++) {
+            const a = i / n * Math.PI * 2;
+            const rr = rad * (0.8 + 0.5 * card.vnoise(i * 9, seed));
+            d += (i === 0 ? "M " : " L ") + (cx + rr * Math.cos(a)).toFixed(1) + " " + (cy + rr * Math.sin(a)).toFixed(1);
+        }
+        return d + " Z";
+    }
+
+    // Tapered, uneven brush trail from x0 to x0+len along y (the drained wash).
+    function trailPath(x0, len, y, thick, seed) {
+        if (len < 2) return "M 0 0";
+        const n = Math.max(3, Math.round(len / 6));
+        let top = "", bot = "";
+        for (let i = 0; i <= n; i++) {
+            const t = i / n;
+            const taper = Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.05)), 0.6);
+            const th = thick * (0.35 + 0.65 * card.vnoise(i * 11, seed)) * taper * 0.5;
+            const x = (x0 + len * t).toFixed(1);
+            top += (i === 0 ? "M " : " L ") + x + " " + (y - th).toFixed(1);
+            bot = " L " + x + " " + (y + th).toFixed(1) + bot;
+        }
+        return top + bot + " Z";
+    }
+
+    readonly property real shapeInset: Math.max(1, card.borderW) / 2
+    readonly property color tintedSurface: Qt.tint(card.surfaceColor, Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.07))
+
+    // Chamfer: fill, 1px outline on the same path, and a restrained static glow
+    // (accent at low alpha, three widening strokes behind the fill, no pulse).
+    Shape {
+        id: chamferShape
+        visible: card.drawn && card.isChamfer
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.06 * card.glowK / 0.35)
+            strokeWidth: 20 * card.us
+            joinStyle: ShapePath.MiterJoin
+            PathSvg { path: card.isChamfer ? card.chamferPath(card.width, card.height, card.shapeInset) : "" }
+        }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.10 * card.glowK / 0.35)
+            strokeWidth: 11 * card.us
+            joinStyle: ShapePath.MiterJoin
+            PathSvg { path: card.isChamfer ? card.chamferPath(card.width, card.height, card.shapeInset) : "" }
+        }
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.18 * card.glowK / 0.35)
+            strokeWidth: 5 * card.us
+            joinStyle: ShapePath.MiterJoin
+            PathSvg { path: card.isChamfer ? card.chamferPath(card.width, card.height, card.shapeInset) : "" }
+        }
+        // Body + outline.
+        ShapePath {
+            fillGradient: LinearGradient {
+                x1: 0; y1: 0; x2: card.width; y2: card.height
+                GradientStop { position: 0.0; color: card.tintedSurface }
+                GradientStop { position: 0.55; color: card.surfaceColor }
+            }
+            strokeColor: card.lineColor
+            strokeWidth: Math.max(1, card.borderW)
+            joinStyle: ShapePath.MiterJoin
+            PathSvg { path: card.isChamfer ? card.chamferPath(card.width, card.height, card.shapeInset) : "" }
+        }
+        // Facet: a hairline parallel to the edge, a few px in.
+        ShapePath {
+            fillColor: "transparent"
+            strokeColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.20)
+            strokeWidth: 1
+            joinStyle: ShapePath.MiterJoin
+            PathSvg { path: card.isChamfer ? card.chamferPath(card.width, card.height, card.shapeInset + 4 * card.us) : "" }
+        }
+    }
+
+    // Ink: a wash halo under the body, the body with a brush-rough edge, and a
+    // thin accent bleed line. Seeded per card, so repaints are stable.
+    Shape {
+        id: inkShape
+        visible: card.drawn && card.isInk
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            fillColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.16)
+            strokeColor: "transparent"
+            PathSvg { path: card.isInk ? card.inkPath(card.width, card.height, card.cornerRadius * 0.6, 20 * card.us * card.roughness, card.inkSeed + 3) : "" }
+        }
+        ShapePath {
+            fillColor: card.surfaceColor
+            strokeColor: Qt.rgba(card.lineColor.r, card.lineColor.g, card.lineColor.b, 0.55)
+            strokeWidth: Math.max(1, card.borderW)
+            PathSvg { path: card.isInk ? card.inkPath(card.width, card.height, card.cornerRadius * 0.6, 14 * card.us * card.roughness, card.inkSeed) : "" }
+        }
+    }
+
+    // ---- Entrance (motionKind) ---------------------------------------------
+    // The popup list gives the card no enter transition; the card plays its own
+    // from `reveal` 0 to 1. Only popups (compact) do this, never the history
+    // panel, and never under reduced motion or motionScale 0.
+    //   cut:    diagonal mask wipe + short slide, no fade, no bounce
+    //   settle: blur to sharp + opacity + 14px settle, 520..1200 ms
+    //   bloom:  scale/opacity bloom (available, no style uses it yet)
+    property real reveal: 1
+    readonly property real wipeE: card.reveal * (card.width + card.height) + 1
+    readonly property bool reduced: Motion.reduce
+    readonly property bool wantsReveal: card.compact && !card.unifiedFrame && !card.reduced && card.motionK > 0
+    readonly property bool revealing: card.reveal < 1
+    // Slide direction follows the corner the popup list anchors to.
+    readonly property real slideDir: card.transformOrigin === Item.TopLeft ? -1 : card.transformOrigin === Item.Top ? 0 : 1
+    readonly property real revealMs: card.motionKind === "settle" ? Math.min(1200, Math.max(1, Math.round(Motion.dur(520) * card.motionK)))
+        : card.motionKind === "bloom" ? Math.round(Motion.dur(380) * card.motionK)
+        : Math.round(Motion.dur(260) * card.motionK)
+
+    NumberAnimation {
+        id: revealAnim
+        target: card
+        property: "reveal"
+        from: 0
+        to: 1
+        duration: Math.max(1, card.revealMs)
+        easing.type: card.motionKind === "settle" ? Easing.OutCubic : card.motionKind === "cut" ? Easing.OutQuart : Easing.OutCubic
+    }
+    Timer {
+        // Start after first layout so the wipe geometry has a size.
+        id: revealStart
+        interval: 1
+        onTriggered: revealAnim.start()
+    }
+    function playReveal() {
+        if (!card.wantsReveal) { card.reveal = 1; return; }
+        card.reveal = 0;
+        revealStart.start();
+    }
+    onReadyChanged: if (card.ready) card.playReveal()
+
+    transform: [
+        Translate {
+            x: card.motionKind === "cut" ? card.slideDir * (1 - card.reveal) * 28 * card.us : 0
+            y: card.motionKind === "settle" ? -(1 - card.reveal) * 14 * card.us : 0
+        },
+        Scale {
+            origin.x: card.width / 2
+            origin.y: card.height / 2
+            xScale: card.motionKind === "bloom" ? 0.88 + 0.12 * card.reveal : 1
+            yScale: card.motionKind === "bloom" ? 0.88 + 0.12 * card.reveal : 1
+        }
+    ]
+
+    // Diagonal wipe mask: a 45-degree edge sweeps across (from the side the
+    // card slides in from). Only the alpha of the mask matters.
+    Item {
+        id: wipeMask
+        anchors.fill: parent
+        visible: false
+        layer.enabled: card.revealing && card.motionKind === "cut"
+        Shape {
+            anchors.fill: parent
+            ShapePath {
+                fillColor: "white"
+                strokeColor: "transparent"
+                startX: (card.slideDir >= 0) ? card.width : 0
+                startY: 0
+                PathLine { x: (card.slideDir >= 0) ? card.width - card.wipeE : card.wipeE; y: 0 }
+                PathLine { x: (card.slideDir >= 0) ? card.width - card.wipeE + card.height : card.wipeE - card.height; y: card.height }
+                PathLine { x: (card.slideDir >= 0) ? card.width : 0; y: card.height }
+                PathLine { x: (card.slideDir >= 0) ? card.width : 0; y: 0 }
+            }
+        }
+    }
+
+    layer.enabled: card.revealing && !card.unifiedFrame
+    layer.effect: MultiEffect {
+        maskEnabled: card.motionKind === "cut"
+        maskSource: wipeMask
+        blurEnabled: card.motionKind === "settle"
+        blurMax: 40
+        blur: 1 - card.reveal
+        autoPaddingEnabled: false
+        opacity: card.motionKind === "cut" ? 1 : Math.min(1, card.reveal * 1.4)
     }
 
     Text {
@@ -451,28 +745,53 @@ Rectangle {
     // edge that drains left to right, as thick as the style's border plus 2
     // when it casts a shadow. Any other value: the accent traces the rounded
     // border and recedes clockwise from the top.
-    readonly property bool barIndicator: card.st.indicator === "bar"
+    readonly property bool barIndicator: card.st.indicator === "bar" || card.isChamfer
     readonly property real indicatorW: Math.max(1, card.st.borderWidth + (card.st.shadowLevel > 0 ? 2 : 1)) * card.us
+    // On a chamfered card the bar stays between the bottom corner cuts.
+    readonly property real barLeft: card.isChamfer ? card.chamferPx : 0
+    readonly property real barRight: card.isChamfer && !card.diagonalCuts ? card.width - card.chamferPx : card.width
 
     Rectangle {
         id: timerBar
         visible: card.countingDown && card.barIndicator
-        anchors.left: parent.left
+        x: card.barLeft
         anchors.bottom: parent.bottom
         height: card.indicatorW
-        width: card.width * Math.max(0, Math.min(1, card.remaining))
+        width: (card.barRight - card.barLeft) * Math.max(0, Math.min(1, card.remaining))
         color: card.accent
+    }
+
+    // Ink-bloom countdown: a drop at the foot of the card that shrinks as time
+    // runs out, trailing an uneven brush wash that drains with it.
+    Shape {
+        id: inkBloom
+        anchors.fill: parent
+        visible: card.countingDown && card.isInk
+        preferredRendererType: Shape.CurveRenderer
+        readonly property real y0: card.height - card.pad * 0.55
+        readonly property real x0: card.pad + 4 * card.us
+        readonly property real rem: Math.max(0, Math.min(1, card.remaining))
+        ShapePath {
+            fillColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.30)
+            strokeColor: "transparent"
+            PathSvg { path: inkBloom.visible ? card.trailPath(inkBloom.x0, (card.width - inkBloom.x0 - card.pad) * inkBloom.rem, inkBloom.y0, 5 * card.us, card.inkSeed + 5) : "" }
+        }
+        ShapePath {
+            fillColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.85)
+            strokeColor: "transparent"
+            PathSvg { path: inkBloom.visible ? card.blobPath(inkBloom.x0, inkBloom.y0, (1.5 + 4.5 * Math.sqrt(inkBloom.rem)) * card.us, card.inkSeed + 1) : "" }
+        }
     }
 
     Canvas {
         id: timerFrame
         anchors.fill: parent
-        visible: card.countingDown && !card.barIndicator
+        visible: card.countingDown && !card.barIndicator && !card.isInk
         renderStrategy: Canvas.Cooperative
         onPaint: {
             const ctx = getContext("2d");
             ctx.reset();
-            if (!card.countingDown || card.barIndicator)
+            if (!card.countingDown || card.barIndicator || card.isInk)
                 return;
             const sw = card.indicatorW;
             const o = sw / 2;

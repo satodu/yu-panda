@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import shell.services
 import Ryoku.Ui.Singletons
 import "../../services/lib/screens.js" as Screens
+import "../../styles"
 
 // Notification popup surface (contract 07 sec 1/2.4, sec 8; contract 12 sec 1).
 // A per-monitor overlay layer surface anchored to the top edge, on the left or
@@ -48,10 +49,20 @@ PanelWindow {
     // popup margin, so the toast column floats instead of sitting flush.
     readonly property real inset: 16 * win.us
 
+    // Room around the cards inside the layer surface so a hard shadow (4 px
+    // offset) and an accent glow (up to ~10 px) are not clipped by the window.
+    // The window grows by this on every side and the margins shrink by the
+    // same amount, so the cards stay exactly where they were. Never above
+    // `inset`, so the margin cannot go negative.
+    readonly property real bleed: Math.min(12 * win.us, win.inset)
+
     // How far off its own edge a card starts and leaves. Centred popups have no
     // edge to come from, so they only fade.
     readonly property real slideFrom: position === "Left" ? -implicitWidth
         : position === "Center" ? 0 : implicitWidth
+
+    // "settle" styles leave by fading in place; the others are flicked away.
+    readonly property bool settleExit: !!YuStyle.current && YuStyle.current.motionKind === "settle"
 
     readonly property var popups: Notifs.popups
     property bool mapped: false
@@ -76,15 +87,15 @@ PanelWindow {
     anchors.top: true
     anchors.left: position === "Left"
     anchors.right: position === "Right"
-    margins.top: inset + margin
-    margins.left: inset + margin
-    margins.right: inset + margin
+    margins.top: inset + margin - bleed
+    margins.left: inset + margin - bleed
+    margins.right: inset + margin - bleed
 
-    implicitWidth: 400 * win.us
+    implicitWidth: 400 * win.us + 2 * bleed
     // The surface is as tall as its cards, but never shorter than a card that is
     // still leaving: the window clips, so collapsing to 1 px under the last toast
     // wiped its exit slide instead of letting it glide off the edge.
-    implicitHeight: Math.max(1, list.contentHeight, exitFloor)
+    implicitHeight: Math.max(1, list.contentHeight, exitFloor) + 2 * bleed
     // Height held for a leaving card, released once its exit has finished. This
     // must outlast the whole dismiss: the flicked card slides out over notifOut,
     // then the cards below wait that long and rise over durFastSpatial. Releasing
@@ -175,6 +186,9 @@ PanelWindow {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
+        anchors.leftMargin: win.bleed
+        anchors.rightMargin: win.bleed
+        anchors.topMargin: win.bleed
         height: contentHeight
         spacing: 14 * win.us
         interactive: false
@@ -195,20 +209,21 @@ PanelWindow {
         // also restores x/opacity/scale for a card caught mid-arrival, so an
         // interrupted card never sticks half-flicked. displaced does the same for
         // an arrival-time reorder.
-        add: Transition {
-            NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: Motion.notifIn; easing.type: Motion.easeType; easing.bezierCurve: Motion.notifInCurve }
-            NumberAnimation { property: "x"; from: win.slideFrom; to: 0; duration: Motion.notifIn; easing.type: Motion.easeType; easing.bezierCurve: Motion.notifInCurve }
-            NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: Motion.notifIn; easing.type: Motion.easeType; easing.bezierCurve: Motion.notifInCurve }
-        }
+        // The card plays its own entrance from the active style's motionKind
+        // (cut, settle, bloom; see NotificationCard.qml), so the list adds
+        // nothing here: animating opacity/x/scale as well would fight it.
+        add: Transition {}
         displaced: Transition {
             NumberAnimation { properties: "y"; duration: Motion.notifIn; easing.type: Motion.easeType; easing.bezierCurve: Motion.notifInCurve }
             NumberAnimation { properties: "opacity"; to: 1; duration: Motion.notifIn; easing.type: Motion.easeType; easing.bezierCurve: Motion.notifInCurve }
             NumberAnimation { property: "x"; to: 0; duration: Motion.notifIn; easing.type: Motion.easeType; easing.bezierCurve: Motion.notifInCurve }
             NumberAnimation { property: "scale"; to: 1; duration: Motion.notifIn; easing.type: Motion.easeType; easing.bezierCurve: Motion.notifInCurve }
         }
+        // Exit by style: "settle" only fades (no slide, no shrink); the others
+        // are flicked off the edge they live on.
         remove: Transition {
-            NumberAnimation { property: "x"; to: win.slideFrom; duration: Motion.notifOut; easing.type: Motion.easeType; easing.bezierCurve: Tokens.curveDefaultSpatial }
-            NumberAnimation { property: "scale"; to: 0.8; duration: Motion.notifOut; easing.type: Motion.easeType; easing.bezierCurve: Tokens.curveDefaultEffects }
+            NumberAnimation { property: "x"; to: win.settleExit ? 0 : win.slideFrom; duration: Motion.notifOut; easing.type: Motion.easeType; easing.bezierCurve: Tokens.curveDefaultSpatial }
+            NumberAnimation { property: "scale"; to: win.settleExit ? 1 : 0.8; duration: Motion.notifOut; easing.type: Motion.easeType; easing.bezierCurve: Tokens.curveDefaultEffects }
             NumberAnimation { properties: "opacity"; to: 0; duration: Motion.notifOut; easing.type: Motion.easeType; easing.bezierCurve: Tokens.curveDefaultEffects }
         }
         removeDisplaced: Transition {
