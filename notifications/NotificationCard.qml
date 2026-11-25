@@ -2,16 +2,17 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
-import Quickshell.Io
 import Quickshell.Services.Notifications
 import shell.services
 import "../../components"
-import "WindowRounding.js" as WindowRounding
+import "../../styles"
 
-// User fork of the shipped NotificationCard (restyled, same API/behaviour):
-// solid card in the shell's surface colour (no blur, no gradient), roomy padding, rounder corners, an app
-// icon / image avatar, pill action buttons, a primary-coloured countdown and an
-// error border for critical urgency. Shared by the popups and the history panel.
+// User fork of the shipped NotificationCard (same API/behaviour), restyled and
+// driven by the active yu-panda style (YuStyle.current): corner radius, border,
+// hard/soft shadow, padding, gap, type (weight, letter-spacing, casing),
+// countdown/indicator and motion all come from the style. Colours come from
+// YuStyle.accent / YuStyle.surface / YuStyle.colorFor() and Theme. Shared by
+// the popups and the history panel.
 Rectangle {
     id: card
 
@@ -27,36 +28,46 @@ Rectangle {
     property real us: 1
 
     property bool ready: false
-    Component.onCompleted: {
-        card.ready = true;
-        if (!WindowRounding.fresh())
-            roundingProc.running = true;
-    }
+    Component.onCompleted: card.ready = true
 
-    // Corners follow the window rounding set in Ryoku (Hyprland
-    // decoration:rounding); 16 until the first read lands.
-    property real windowRounding: WindowRounding.value >= 0 ? WindowRounding.value : 16
-    Process {
-        id: roundingProc
-        command: ["hyprctl", "getoption", "decoration:rounding", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const v = JSON.parse(this.text || "{}").int;
-                    if (typeof v === "number" && v >= 0) {
-                        WindowRounding.store(v);
-                        card.windowRounding = v;
-                    }
-                } catch (e) {}
-            }
-        }
+    // Shape numbers only, used if the style object is missing (never colours).
+    QtObject {
+        id: fallbackStyle
+        readonly property int radius: 16
+        readonly property int radiusSmall: 12
+        readonly property int borderWidth: 0
+        readonly property int shadowLevel: 0
+        readonly property int padding: 28
+        readonly property int gap: 16
+        readonly property real iconScale: 1.0
+        readonly property string fontFamily: ""
+        readonly property int fontWeight: 500
+        readonly property real letterSpacing: 0.3
+        readonly property bool uppercaseLabels: false
+        readonly property real motionScale: 1.0
+        readonly property string indicator: "ink"
     }
+    readonly property var st: YuStyle.current || fallbackStyle
 
-    readonly property real cornerRadius: card.windowRounding * card.us
-    readonly property real pad: 14 * card.us
-    readonly property real avatarSize: 42 * card.us
+    // Style to card scale: the contract numbers are sized for docks, so the
+    // card takes half of padding and gap.
+    readonly property real cornerRadius: card.st.radius * card.us
+    readonly property real smallRadius: card.st.radiusSmall * card.us
+    readonly property real pad: card.st.padding * 0.5 * card.us
+    readonly property real gap: card.st.gap * 0.5 * card.us
+    readonly property real avatarSize: 42 * card.st.iconScale * card.us
+    readonly property real borderW: card.st.borderWidth * card.us
+    readonly property string family: card.st.fontFamily.length > 0 ? card.st.fontFamily : Theme.fontPrimary
     readonly property bool critical: card.n().urgency === NotificationUrgency.Critical
-    readonly property color accent: card.critical ? Theme.error : Theme.primary
+    readonly property color accent: card.critical ? Theme.error
+        : (YuStyle.current ? YuStyle.accent : Theme.primary)
+    readonly property color surfaceColor: YuStyle.current ? YuStyle.surface : Theme.surface
+    readonly property color lineColor: card.critical ? Theme.error : YuStyle.colorFor("outline")
+
+    // Motion: Motion.* already carries the shell speed; the style scales it.
+    function ms(d) { return Math.round(d * card.st.motionScale); }
+    // Labels and tags follow the style's casing.
+    function lab(s) { return card.st.uppercaseLabels ? String(s).toUpperCase() : String(s); }
 
     readonly property var visibleActions: {
         const all = card.n().actions || [];
@@ -131,18 +142,31 @@ Rectangle {
     }
 
     radius: card.unifiedFrame ? 0 : card.cornerRadius
-    border.width: 0
-    color: card.unifiedFrame ? "transparent"
-        : Theme.surface
+    border.width: card.unifiedFrame ? 0 : card.borderW
+    border.color: card.lineColor
+    color: card.unifiedFrame ? "transparent" : card.surfaceColor
     implicitHeight: Math.max(body.implicitHeight, card.avatarSize) + card.pad * 2
-    Behavior on implicitHeight { enabled: card.ready; NumberAnimation { duration: Motion.rowReveal; easing.type: Motion.rowRevealCurve } }
+    Behavior on implicitHeight { enabled: card.ready; NumberAnimation { duration: card.ms(Motion.rowReveal); easing.type: Motion.rowRevealCurve } }
+
+    // Shadow: level 2 is a hard offset block, level 1 a faint short offset.
+    // Drawn behind the card, outside its bounds.
+    Rectangle {
+        z: -1
+        visible: !card.unifiedFrame && card.st.shadowLevel > 0
+        x: card.st.shadowLevel >= 2 ? 4 * card.us : 0
+        y: card.st.shadowLevel >= 2 ? 4 * card.us : 2 * card.us
+        width: card.width
+        height: card.height
+        radius: card.radius
+        color: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, card.st.shadowLevel >= 2 ? 0.45 : 0.15)
+    }
 
     Text {
         id: bodyMeasure
         visible: false
         width: body.width
         text: card.n().body || ""
-        font.family: Theme.fontPrimary
+        font.family: card.family
         font.pixelSize: Theme.fontSm * card.us
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
     }
@@ -156,11 +180,11 @@ Rectangle {
 
         width: (Theme.iconSm + Theme.paddingSm * 2) * card.us
         height: width
-        radius: width / 2
+        radius: Math.min(width / 2, card.smallRadius)
         color: hbHov.hovered
             ? Qt.rgba(Theme.onSurface.r, Theme.onSurface.g, Theme.onSurface.b, 0.10)
             : "transparent"
-        Behavior on color { ColorAnimation { duration: Motion.rowFade } }
+        Behavior on color { ColorAnimation { duration: card.ms(Motion.rowFade) } }
 
         MaterialIcon {
             anchors.centerIn: parent
@@ -168,7 +192,7 @@ Rectangle {
             font.pixelSize: Theme.iconSm * card.us
             color: hbHov.hovered ? hb.activeColor : Theme.onSurfaceVariant
             rotation: hb.iconRotation
-            Behavior on rotation { NumberAnimation { duration: Motion.chevronRotate; easing.type: Motion.easeType; easing.bezierCurve: Motion.easeCurve } }
+            Behavior on rotation { NumberAnimation { duration: card.ms(Motion.chevronRotate); easing.type: Motion.easeType; easing.bezierCurve: Motion.easeCurve } }
         }
 
         MouseArea {
@@ -192,7 +216,7 @@ Rectangle {
         Rectangle {
             id: avatarMask
             anchors.fill: parent
-            radius: Math.min(card.avatarSize / 2, card.windowRounding * 0.75 * card.us)
+            radius: Math.min(card.avatarSize / 2, card.smallRadius)
             visible: false
             layer.enabled: true
         }
@@ -245,14 +269,14 @@ Rectangle {
             visible: card.imageSource !== "" && card.iconSource !== ""
             width: parent.width * 0.44
             height: width
-            radius: width / 2
+            radius: Math.min(width / 2, card.smallRadius)
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.rightMargin: -width * 0.2
             anchors.bottomMargin: -width * 0.2
             color: Theme.surfaceContainerHigh
             border.width: Math.max(1, card.us)
-            border.color: Theme.surface
+            border.color: card.surfaceColor
 
             Image {
                 anchors.centerIn: parent
@@ -275,7 +299,7 @@ Rectangle {
         anchors.leftMargin: card.pad
         anchors.rightMargin: card.pad
         anchors.topMargin: card.pad - Theme.paddingSm * card.us / 2
-        spacing: 6 * card.us
+        spacing: card.gap * 0.75
 
         Item {
             width: parent.width
@@ -287,12 +311,12 @@ Rectangle {
                 anchors.right: timeLabel.left
                 anchors.rightMargin: Theme.paddingSm * card.us
                 anchors.verticalCenter: parent.verticalCenter
-                text: card.n().appName || ""
+                text: card.lab(card.n().appName || "")
                 color: card.accent
-                font.family: Theme.fontPrimary
+                font.family: card.family
                 font.pixelSize: Theme.fontSm * card.us
-                font.weight: Font.DemiBold
-                font.letterSpacing: 0.3 * card.us
+                font.weight: Math.min(900, card.st.fontWeight + 100)
+                font.letterSpacing: card.st.letterSpacing * card.us
                 elide: Text.ElideRight
             }
 
@@ -304,8 +328,9 @@ Rectangle {
                 text: Notifs.timeLabel(card.notif)
                 color: Theme.onSurfaceVariant
                 opacity: 0.8
-                font.family: Theme.fontPrimary
+                font.family: card.family
                 font.pixelSize: Theme.fontSm * card.us
+                font.weight: card.st.fontWeight
             }
 
             Row {
@@ -343,9 +368,9 @@ Rectangle {
             width: parent.width
             text: card.n().summary || ""
             color: Theme.onSurface
-            font.family: Theme.fontPrimary
+            font.family: card.family
             font.pixelSize: Theme.fontMd * card.us
-            font.weight: Font.Bold
+            font.weight: Math.min(900, card.st.fontWeight + 200)
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         }
 
@@ -354,8 +379,9 @@ Rectangle {
             visible: (card.n().body || "").length > 0
             text: card.n().body || ""
             color: Theme.onSurfaceVariant
-            font.family: Theme.fontPrimary
+            font.family: card.family
             font.pixelSize: Theme.fontSm * card.us
+            font.weight: card.st.fontWeight
             lineHeight: 1.1
             wrapMode: Text.WrapAtWordBoundaryOrAnywhere
             maximumLineCount: card.showFull ? 9999 : card.compactLines
@@ -366,10 +392,10 @@ Rectangle {
             id: actionRow
             width: parent.width
             topPadding: Theme.paddingSm * card.us / 2
-            spacing: Theme.paddingSm * card.us
+            spacing: card.gap * 0.5
             visible: card.visibleActions.length > 0 && card.showFull
             opacity: card.showFull ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Motion.rowFade; easing.type: Motion.easeType; easing.bezierCurve: Motion.easeCurve } }
+            Behavior on opacity { NumberAnimation { duration: card.ms(Motion.rowFade); easing.type: Motion.easeType; easing.bezierCurve: Motion.easeCurve } }
 
             Repeater {
                 model: card.visibleActions
@@ -382,24 +408,27 @@ Rectangle {
                     readonly property int count: card.visibleActions.length
                     width: (actionRow.width - actionRow.spacing * (count - 1)) / Math.max(1, count)
                     height: actionLabel.implicitHeight + Theme.paddingSm * 2 * card.us
-                    radius: height / 2
+                    radius: Math.min(height / 2, card.smallRadius)
+                    border.width: card.borderW
+                    border.color: actionHov.hovered ? card.accent : card.lineColor
                     color: actionHov.hovered ? card.accent
                         : index === 0 ? Theme.secondaryContainer
                         : Qt.rgba(Theme.onSurface.r, Theme.onSurface.g, Theme.onSurface.b, 0.08)
 
-                    Behavior on color { ColorAnimation { duration: Motion.rowFade; easing.type: Motion.easeType; easing.bezierCurve: Motion.easeCurve } }
+                    Behavior on color { ColorAnimation { duration: card.ms(Motion.rowFade); easing.type: Motion.easeType; easing.bezierCurve: Motion.easeCurve } }
 
                     Text {
                         id: actionLabel
                         anchors.centerIn: parent
                         width: parent.width - Theme.paddingMd * 2 * card.us
                         horizontalAlignment: Text.AlignHCenter
-                        text: actionBtn.modelData.text
+                        text: card.lab(actionBtn.modelData.text)
                         color: actionHov.hovered ? (card.critical ? Theme.onError : Theme.onPrimary)
                             : actionBtn.index === 0 ? Theme.onSecondaryContainer : Theme.onSurface
-                        font.family: Theme.fontPrimary
+                        font.family: card.family
                         font.pixelSize: Theme.fontSm * card.us
-                        font.weight: Font.DemiBold
+                        font.weight: Math.min(900, card.st.fontWeight + 100)
+                        font.letterSpacing: card.st.letterSpacing * card.us
                         elide: Text.ElideRight
                     }
 
@@ -418,19 +447,34 @@ Rectangle {
         }
     }
 
-    // Countdown: the accent traces the rounded border and recedes clockwise
-    // from the top as the popup's lifespan runs out.
+    // Countdown, by the style's indicator. "bar": a straight rule on the bottom
+    // edge that drains left to right, as thick as the style's border plus 2
+    // when it casts a shadow. Any other value: the accent traces the rounded
+    // border and recedes clockwise from the top.
+    readonly property bool barIndicator: card.st.indicator === "bar"
+    readonly property real indicatorW: Math.max(1, card.st.borderWidth + (card.st.shadowLevel > 0 ? 2 : 1)) * card.us
+
+    Rectangle {
+        id: timerBar
+        visible: card.countingDown && card.barIndicator
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        height: card.indicatorW
+        width: card.width * Math.max(0, Math.min(1, card.remaining))
+        color: card.accent
+    }
+
     Canvas {
         id: timerFrame
         anchors.fill: parent
-        visible: card.countingDown
+        visible: card.countingDown && !card.barIndicator
         renderStrategy: Canvas.Cooperative
         onPaint: {
             const ctx = getContext("2d");
             ctx.reset();
-            if (!card.countingDown)
+            if (!card.countingDown || card.barIndicator)
                 return;
-            const sw = 2 * card.us;
+            const sw = card.indicatorW;
             const o = sw / 2;
             const w = width - sw;
             const h = height - sw;

@@ -27,9 +27,11 @@
 The same card is used by the popups (`NotificationPopups.qml`, layer namespace
 `ryoku-notifications`) and by the history panel (`MenuNotifications.qml`).
 
-## The style (spec)
+## The style (spec, base look)
 
-Every colour comes from the `Theme` singleton (`import shell.services`), which
+Sections below describe the base look; fixed numbers in them (14 px padding,
+6 px spacing, window-rounding corners, 0 border, 2 px outline) are now supplied
+by the active style, see the table above. Every colour comes from the `Theme` singleton (`import shell.services`), which
 follows **matugen** while the theme is "Wallpaper". No hardcoded colours.
 
 - **Background:** **one solid colour**, `Theme.surface` (alpha 1.0): the
@@ -77,6 +79,38 @@ follows **matugen** while the theme is "Wallpaper". No hardcoded colours.
   function `n()`; with `unifiedFrame: true` the card has no background, border or
   countdown.
 
+## Style-driven card (2026-11-25)
+
+The card reads `YuStyle.current` (`import "../../styles"`: the overlay copy of
+`styles/` sits at `shell/styles/`, next to `shell/modules/`). Colours still
+come from `Theme`, plus `YuStyle.accent`, `YuStyle.surface` and
+`YuStyle.colorFor("outline")`. No hex anywhere. If `YuStyle.current` is
+null the card falls back to fixed shape numbers and `Theme` colours. A file
+that fails to import (missing `styles/` folder or `qmldir`) cannot be caught in
+QML: the card then fails to load, so install `styles/` before the card.
+
+| Style value | Card use |
+|---|---|
+| `radius` | card corners (0 when `unifiedFrame`) |
+| `radiusSmall` | avatar, badge, header buttons, action buttons (capped at half the size, so large values become circles/pills) |
+| `borderWidth` | card outline and action-button outline; colour `outline`, `Theme.error` when critical; 0 when `unifiedFrame` |
+| `shadowLevel` | 0 none; 1 faint 2px drop; 2 hard 4px offset block in the accent colour at 0.45 |
+| `padding` | inner padding = padding / 2 |
+| `gap` | spacing: column = gap / 2 x 0.75, action row = gap / 2 |
+| `iconScale` | avatar size (42 px base) |
+| `fontFamily` | all text (falls back to `Theme.fontPrimary` if empty) |
+| `fontWeight` | body and time; app name and action labels +100; summary +200 (max 900) |
+| `letterSpacing` | app name and action labels |
+| `uppercaseLabels` | app name and action labels in capitals |
+| `motionScale` | multiplies `Motion.rowReveal/rowFade/chevronRotate`; 0 = no motion |
+| `accentRole` / `surfaceRole` | through `YuStyle.accent` / `YuStyle.surface` |
+| `indicator` | `bar`: straight rule on the bottom edge draining left to right, thickness borderWidth + 2 (shadow) or + 1; anything else: the rounded outline trace, same thickness rule |
+
+Result: Oriental Brutalismo = 4 px corners, 1 px border, hard shadow, 3 px
+bottom bar, capitals, fast motion. Galdr = square, 1 px border, 2 px bar,
+capitals, wide tracking. Shizuka = 40 px corners (round avatar, pills), light
+weight, wide tracking, 2 px ink outline trace, slow motion.
+
 ## How to reapply
 
 1. **Diff against the current original** (Ryoku may have changed the card):
@@ -84,8 +118,10 @@ follows **matugen** while the theme is "Wallpaper". No hardcoded colours.
    If the original gained new properties, signals, imports or behaviour, port them
    into the fork while keeping the style above. If it moved or was renamed, find it
    (`rg -l "NotificationCard" ~/.config/quickshell/shell`).
-2. **Recreate the files** if missing, using the reference code below (adjusted per
-   step 1): `NotificationCard.qml` and `WindowRounding.js` at the overlay path.
+2. **Recreate the files** if missing: copy `notifications/NotificationCard.qml`
+   (adjusted per step 1) to the overlay `modules/notifications/`, and make sure
+   `styles/` (with `qmldir`) is in the overlay as `shell/styles/` (`install.sh`
+   does both).
 3. **Make sure there is no blur:** `rg -n "ryoku-notifications" ~/.config/hypr/user.lua`
    must find nothing. If a blur rule is there, remove it and run
    `hyprctl reload` + `hyprctl configerrors`.
@@ -100,7 +136,7 @@ follows **matugen** while the theme is "Wallpaper". No hardcoded colours.
    terminal waiting for a click). Check errors with
    `journalctl --user -u ryoku-shell --since "-1min" | rg -i notif`.
 6. **Undo everything:** `ryoku reset quickshell/shell/modules/notifications/NotificationCard.qml`,
-   and delete `WindowRounding.js` from the overlay.
+   and delete `WindowRounding.js` from the overlay if present.
 
 ## Changelog
 
@@ -109,545 +145,16 @@ follows **matugen** while the theme is "Wallpaper". No hardcoded colours.
   solid, padding 8 → 14px and inner spacing 4 → 6px. Then the background went
   from `surfaceContainerLow` to the darker `Theme.surface` and the accent
   gradient was removed (single flat colour, matches the rest of the system).
-  The code below is this version.
 - **2026-11-25:** card border removed (`border.width: 0`); countdown outline kept.
   In the reference code below, replace the two `border.*` lines of the card
   (`border.width` / `border.color`) with `border.width: 0`.
 
-## Reference code (version of 2026-10-15, Hyprland 0.56.2)
+- **2026-11-25 (later):** card follows `YuStyle.current` (T2.1). Hyprland
+  rounding read removed.
 
-### `WindowRounding.js`
+## Reference code
 
-```javascript
-.pragma library
-
-// Hyprland decoration:rounding, shared by every NotificationCard so opening the
-// history panel does not spawn one hyprctl per card. Stale after maxAgeMs so a
-// rounding change made in the Hub reaches the next toast.
-var value = -1;
-var fetchedAt = 0;
-var maxAgeMs = 5000;
-
-function fresh() {
-    return value >= 0 && (Date.now() - fetchedAt) < maxAgeMs;
-}
-
-function store(v) {
-    value = v;
-    fetchedAt = Date.now();
-}
-```
-
-### `NotificationCard.qml`
-
-```qml
-pragma ComponentBehavior: Bound
-
-import QtQuick
-import QtQuick.Effects
-import Quickshell.Io
-import Quickshell.Services.Notifications
-import shell.services
-import "../../components"
-import "WindowRounding.js" as WindowRounding
-
-// User fork of the shipped NotificationCard (restyled, same API/behaviour):
-// solid card in the shell's surface colour (no blur, no gradient), roomy padding, rounder corners, an app
-// icon / image avatar, pill action buttons, a primary-coloured countdown and an
-// error border for critical urgency. Shared by the popups and the history panel.
-Rectangle {
-    id: card
-
-    required property var notif
-    // The delegate outlives its model entry: every read goes through this.
-    function n() { return card.notif || ({}) }
-    signal actionInvoked()
-
-    property bool compact: false
-    property bool expanded: false
-    property bool unifiedFrame: false
-
-    property real us: 1
-
-    property bool ready: false
-    Component.onCompleted: {
-        card.ready = true;
-        if (!WindowRounding.fresh())
-            roundingProc.running = true;
-    }
-
-    // Corners follow the window rounding set in Ryoku (Hyprland
-    // decoration:rounding); 16 until the first read lands.
-    property real windowRounding: WindowRounding.value >= 0 ? WindowRounding.value : 16
-    Process {
-        id: roundingProc
-        command: ["hyprctl", "getoption", "decoration:rounding", "-j"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const v = JSON.parse(this.text || "{}").int;
-                    if (typeof v === "number" && v >= 0) {
-                        WindowRounding.store(v);
-                        card.windowRounding = v;
-                    }
-                } catch (e) {}
-            }
-        }
-    }
-
-    readonly property real cornerRadius: card.windowRounding * card.us
-    readonly property real pad: 14 * card.us
-    readonly property real avatarSize: 42 * card.us
-    readonly property bool critical: card.n().urgency === NotificationUrgency.Critical
-    readonly property color accent: card.critical ? Theme.error : Theme.primary
-
-    readonly property var visibleActions: {
-        const all = card.n().actions || [];
-        const out = [];
-        for (let i = 0; i < all.length; i++)
-            if (all[i] && all[i].identifier !== "default" && (all[i].text || "").length > 0)
-                out.push(all[i]);
-        return out;
-    }
-
-    readonly property var defaultAction: {
-        const all = card.n().actions || [];
-        for (let i = 0; i < all.length; i++)
-            if (all[i] && all[i].identifier === "default")
-                return all[i];
-        return null;
-    }
-
-    // Avatar sources: the notification image (a photo, album art) wins; the app
-    // icon resolves by name/path, then desktop entry, then lower-cased app name.
-    readonly property string imageSource: {
-        const img = card.n().image || "";
-        if (img.length === 0)
-            return "";
-        return (img.charAt(0) === "/") ? "file://" + img : img;
-    }
-    readonly property string iconSource: {
-        const n = card.n();
-        const tries = [n.appIcon || "", n.desktopEntry || "", (n.appName || "").toLowerCase()];
-        for (let i = 0; i < tries.length; i++) {
-            if (tries[i].length === 0)
-                continue;
-            const p = Icons.path(tries[i], true);
-            if (p.length > 0)
-                return p;
-        }
-        return "";
-    }
-
-    readonly property int compactLines: 2
-    readonly property bool showFull: !card.compact || card.expanded
-    readonly property bool bodyOverflows: bodyMeasure.lineCount > card.compactLines
-    readonly property bool expandable: card.compact && (card.visibleActions.length > 0 || card.bodyOverflows)
-
-    HoverHandler {
-        id: cardHover
-        onHoveredChanged: {
-            if (!card.countingDown || !card.notif) return;
-            if (hovered)
-                Notifs.pausePopup(card.notif);
-            else
-                Notifs.resumePopup(card.notif);
-        }
-    }
-
-    Component.onDestruction: {
-        if (cardHover.hovered && card.notif)
-            Notifs.resumePopup(card.notif);
-    }
-
-    property int lifespanMs: 0
-    readonly property bool countingDown: card.lifespanMs > 0 && !card.unifiedFrame
-    property real remaining: 1
-    NumberAnimation on remaining {
-        id: timerAnim
-        running: card.countingDown
-        paused: cardHover.hovered
-        from: 1
-        to: 0
-        duration: Math.max(1, card.lifespanMs)
-        easing.type: Easing.Linear
-    }
-
-    radius: card.unifiedFrame ? 0 : card.cornerRadius
-    border.width: card.unifiedFrame ? 0 : Math.max(1, card.us)
-    border.color: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, card.critical ? 0.7 : 0.25)
-    color: card.unifiedFrame ? "transparent"
-        : Theme.surface
-    implicitHeight: Math.max(body.implicitHeight, card.avatarSize) + card.pad * 2
-    Behavior on implicitHeight { enabled: card.ready; NumberAnimation { duration: Motion.rowReveal; easing.type: Motion.rowRevealCurve } }
-
-    Text {
-        id: bodyMeasure
-        visible: false
-        width: body.width
-        text: card.n().body || ""
-        font.family: Theme.fontPrimary
-        font.pixelSize: Theme.fontSm * card.us
-        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-    }
-
-    component HeaderButton: Rectangle {
-        id: hb
-        property string glyph: ""
-        property color activeColor: Theme.onSurface
-        property real iconRotation: 0
-        signal clicked()
-
-        width: (Theme.iconSm + Theme.paddingSm * 2) * card.us
-        height: width
-        radius: width / 2
-        color: hbHov.hovered
-            ? Qt.rgba(Theme.onSurface.r, Theme.onSurface.g, Theme.onSurface.b, 0.10)
-            : "transparent"
-        Behavior on color { ColorAnimation { duration: Motion.rowFade } }
-
-        MaterialIcon {
-            anchors.centerIn: parent
-            text: hb.glyph
-            font.pixelSize: Theme.iconSm * card.us
-            color: hbHov.hovered ? hb.activeColor : Theme.onSurfaceVariant
-            rotation: hb.iconRotation
-            Behavior on rotation { NumberAnimation { duration: Motion.chevronRotate; easing.type: Motion.easeType; easing.bezierCurve: Motion.easeCurve } }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: hb.clicked()
-            HoverHandler { id: hbHov }
-        }
-    }
-
-    // Avatar: image, else app icon on a tonal tile, else a bell glyph.
-    Item {
-        id: avatar
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.margins: card.pad
-        width: card.avatarSize
-        height: card.avatarSize
-
-        Rectangle {
-            id: avatarMask
-            anchors.fill: parent
-            radius: Math.min(card.avatarSize / 2, card.windowRounding * 0.75 * card.us)
-            visible: false
-            layer.enabled: true
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            radius: avatarMask.radius
-            visible: card.imageSource === ""
-            color: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.18)
-        }
-
-        Image {
-            anchors.fill: parent
-            visible: card.imageSource !== ""
-            source: card.imageSource
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            sourceSize.width: width * 2
-            sourceSize.height: height * 2
-            layer.enabled: visible
-            layer.smooth: true
-            layer.effect: MultiEffect { maskEnabled: true; maskSource: avatarMask }
-        }
-
-        Image {
-            id: appIconImg
-            anchors.centerIn: parent
-            width: parent.width * 0.62
-            height: width
-            visible: card.imageSource === "" && card.iconSource !== "" && status === Image.Ready
-            source: card.imageSource === "" ? card.iconSource : ""
-            sourceSize.width: width * 2
-            sourceSize.height: height * 2
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            smooth: true
-        }
-
-        MaterialIcon {
-            anchors.centerIn: parent
-            visible: card.imageSource === "" && !appIconImg.visible
-            text: card.critical ? "priority_high" : "notifications"
-            fill: 1
-            font.pixelSize: parent.width * 0.5
-            color: card.accent
-        }
-
-        // App badge over a notification image.
-        Rectangle {
-            visible: card.imageSource !== "" && card.iconSource !== ""
-            width: parent.width * 0.44
-            height: width
-            radius: width / 2
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: -width * 0.2
-            anchors.bottomMargin: -width * 0.2
-            color: Theme.surfaceContainerHigh
-            border.width: Math.max(1, card.us)
-            border.color: Theme.surface
-
-            Image {
-                anchors.centerIn: parent
-                width: parent.width * 0.7
-                height: width
-                source: parent.visible ? card.iconSource : ""
-                sourceSize.width: width * 2
-                sourceSize.height: height * 2
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-            }
-        }
-    }
-
-    Column {
-        id: body
-        anchors.left: avatar.right
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.leftMargin: card.pad
-        anchors.rightMargin: card.pad
-        anchors.topMargin: card.pad - Theme.paddingSm * card.us / 2
-        spacing: 6 * card.us
-
-        Item {
-            width: parent.width
-            height: Math.max(appName.implicitHeight, timeLabel.implicitHeight, btnRow.height)
-
-            Text {
-                id: appName
-                anchors.left: parent.left
-                anchors.right: timeLabel.left
-                anchors.rightMargin: Theme.paddingSm * card.us
-                anchors.verticalCenter: parent.verticalCenter
-                text: card.n().appName || ""
-                color: card.accent
-                font.family: Theme.fontPrimary
-                font.pixelSize: Theme.fontSm * card.us
-                font.weight: Font.DemiBold
-                font.letterSpacing: 0.3 * card.us
-                elide: Text.ElideRight
-            }
-
-            Text {
-                id: timeLabel
-                anchors.right: btnRow.left
-                anchors.rightMargin: Theme.paddingSm * card.us
-                anchors.verticalCenter: parent.verticalCenter
-                text: Notifs.timeLabel(card.notif)
-                color: Theme.onSurfaceVariant
-                opacity: 0.8
-                font.family: Theme.fontPrimary
-                font.pixelSize: Theme.fontSm * card.us
-            }
-
-            Row {
-                id: btnRow
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 0
-
-                HeaderButton {
-                    glyph: "open_in_new"
-                    visible: card.defaultAction !== null
-                    onClicked: {
-                        if (card.defaultAction)
-                            card.defaultAction.invoke();
-                        card.actionInvoked();
-                    }
-                }
-
-                HeaderButton {
-                    glyph: "expand_more"
-                    visible: card.expandable
-                    iconRotation: card.expanded ? 180 : 0
-                    onClicked: card.expanded = !card.expanded
-                }
-
-                HeaderButton {
-                    glyph: "close"
-                    activeColor: Theme.error
-                    onClicked: Notifs.dismiss(card.notif)
-                }
-            }
-        }
-
-        Text {
-            width: parent.width
-            text: card.n().summary || ""
-            color: Theme.onSurface
-            font.family: Theme.fontPrimary
-            font.pixelSize: Theme.fontMd * card.us
-            font.weight: Font.Bold
-            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-        }
-
-        Text {
-            width: parent.width
-            visible: (card.n().body || "").length > 0
-            text: card.n().body || ""
-            color: Theme.onSurfaceVariant
-            font.family: Theme.fontPrimary
-            font.pixelSize: Theme.fontSm * card.us
-            lineHeight: 1.1
-            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-            maximumLineCount: card.showFull ? 9999 : card.compactLines
-            elide: card.showFull ? Text.ElideNone : Text.ElideRight
-        }
-
-        Row {
-            id: actionRow
-            width: parent.width
-            topPadding: Theme.paddingSm * card.us / 2
-            spacing: Theme.paddingSm * card.us
-            visible: card.visibleActions.length > 0 && card.showFull
-            opacity: card.showFull ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: Motion.rowFade; easing.type: Motion.easeType; easing.bezierCurve: Motion.easeCurve } }
-
-            Repeater {
-                model: card.visibleActions
-
-                delegate: Rectangle {
-                    id: actionBtn
-                    required property var modelData
-                    required property int index
-
-                    readonly property int count: card.visibleActions.length
-                    width: (actionRow.width - actionRow.spacing * (count - 1)) / Math.max(1, count)
-                    height: actionLabel.implicitHeight + Theme.paddingSm * 2 * card.us
-                    radius: height / 2
-                    color: actionHov.hovered ? card.accent
-                        : index === 0 ? Theme.secondaryContainer
-                        : Qt.rgba(Theme.onSurface.r, Theme.onSurface.g, Theme.onSurface.b, 0.08)
-
-                    Behavior on color { ColorAnimation { duration: Motion.rowFade; easing.type: Motion.easeType; easing.bezierCurve: Motion.easeCurve } }
-
-                    Text {
-                        id: actionLabel
-                        anchors.centerIn: parent
-                        width: parent.width - Theme.paddingMd * 2 * card.us
-                        horizontalAlignment: Text.AlignHCenter
-                        text: actionBtn.modelData.text
-                        color: actionHov.hovered ? (card.critical ? Theme.onError : Theme.onPrimary)
-                            : actionBtn.index === 0 ? Theme.onSecondaryContainer : Theme.onSurface
-                        font.family: Theme.fontPrimary
-                        font.pixelSize: Theme.fontSm * card.us
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            actionBtn.modelData.invoke();
-                            card.actionInvoked();
-                        }
-                        HoverHandler { id: actionHov }
-                    }
-                }
-            }
-        }
-    }
-
-    // Countdown: the accent traces the rounded border and recedes clockwise
-    // from the top as the popup's lifespan runs out.
-    Canvas {
-        id: timerFrame
-        anchors.fill: parent
-        visible: card.countingDown
-        renderStrategy: Canvas.Cooperative
-        onPaint: {
-            const ctx = getContext("2d");
-            ctx.reset();
-            if (!card.countingDown)
-                return;
-            const sw = 2 * card.us;
-            const o = sw / 2;
-            const w = width - sw;
-            const h = height - sw;
-            const rad = Math.max(0, Math.min(card.radius - o, w / 2, h / 2));
-            const perim = 2 * (w - 2 * rad) + 2 * (h - 2 * rad) + 2 * Math.PI * rad;
-            const drawn = Math.max(0, Math.min(perim, card.remaining * perim));
-            ctx.beginPath();
-            ctx.moveTo(o + w / 2, o);
-            ctx.lineTo(o + w - rad, o);
-            ctx.arcTo(o + w, o, o + w, o + rad, rad);
-            ctx.lineTo(o + w, o + h - rad);
-            ctx.arcTo(o + w, o + h, o + w - rad, o + h, rad);
-            ctx.lineTo(o + rad, o + h);
-            ctx.arcTo(o, o + h, o, o + h - rad, rad);
-            ctx.lineTo(o, o + rad);
-            ctx.arcTo(o, o, o + rad, o, rad);
-            ctx.lineTo(o + w / 2, o);
-            ctx.lineWidth = sw;
-            ctx.strokeStyle = Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.9);
-            ctx.lineCap = "butt";
-            ctx.setLineDash([drawn, perim + 1]);
-            ctx.stroke();
-        }
-        Connections {
-            target: card
-            function onRemainingChanged() { timerFrame.requestPaint(); }
-        }
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-        onVisibleChanged: requestPaint()
-    }
-}
-```
-
-### `Notifs.qml` — pause/resume on hover additions
-
-In `~/.config/ryoku/user_edits/quickshell/shell/services/Notifs.qml`:
-
-```qml
-    // Remaining time (ms) captured when hovering over a popup to pause it.
-    property var popupPausedRemaining: ({})
-
-    function pausePopup(n) {
-        if (!n) return;
-        var id = n.id;
-        var due = root.popupExpireAt[id];
-        if (due !== undefined) {
-            var rem = Math.max(0, due - Date.now());
-            var p = Object.assign({}, root.popupPausedRemaining);
-            p[id] = rem;
-            root.popupPausedRemaining = p;
-
-            var e = Object.assign({}, root.popupExpireAt);
-            delete e[id];
-            root.popupExpireAt = e;
-            schedulePopupReap();
-        }
-    }
-
-    function resumePopup(n) {
-        if (!n) return;
-        var id = n.id;
-        var rem = root.popupPausedRemaining[id];
-        if (rem !== undefined) {
-            var p = Object.assign({}, root.popupPausedRemaining);
-            delete p[id];
-            root.popupPausedRemaining = p;
-
-            var e = Object.assign({}, root.popupExpireAt);
-            e[id] = Date.now() + rem;
-            root.popupExpireAt = e;
-            schedulePopupReap();
-        }
-    }
-```
-
+The reference is `notifications/NotificationCard.qml` in this repo (version of
+2026-11-25, style driven). `WindowRounding.js` is no longer used by the card:
+corners come from the style, not from Hyprland rounding. Leave the old file in
+the overlay or delete it; nothing imports it.
