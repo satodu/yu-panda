@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.bak
+*.bak-*
+.DS_Store
+out/
