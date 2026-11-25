@@ -30,7 +30,12 @@ QtObject {
     readonly property string shape: "ink"
     readonly property int chamferSize: 0
     readonly property string chamferCorners: "all"
-    readonly property real edgeRoughness: 0.5
+    readonly property real edgeRoughness: 0.16
     readonly property string motionKind: "settle"
     readonly property real glow: 0
+
+    // Decoration (see docs/TASKS.md, Style contract). Tokens, never colours.
+    readonly property string decor: "ink"
+    readonly property string secondaryRole: "secondary"
+    readonly property string decorGlyphs: "静墨"
 }

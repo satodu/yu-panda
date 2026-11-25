@@ -35,3 +35,6 @@ Source dir: `../art-concept/oriental-brutalismo/`. `tokens.json` = `tokens/token
 - `padding` 28 and `gap` 16 are the literal `tokens.json` values. They are card-sized; a dock may want the 4-scale from MASTER sec. 3 (`--sp-3` 12, `--sp-2` 8). Ask the owner.
 - Role strings (`primary`, `surface`) match names used in the shipped shell (`Theme.primary`, `Theme.surface`). Verify against `Tokens` in T1.4.
 - No hex values appear in `Style.qml`.
+
+## Stage 3 decoration
+`decor` "hanko halftone marks": Hanko per master 7.9 (2x2 of 間/禅, -3 degrees, primary border, soft fill; scaled to 28px, low alpha), halftone dots ("dot matrix grid", MANUAL ornaments) top right, `+` crosses in the corners. `secondaryRole` `secondary`, `decorGlyphs` "間禅". The seal sits behind the text at bottom right and can pass under the last line or a button corner; alpha tuned by eye.

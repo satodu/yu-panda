@@ -47,3 +47,6 @@ Sources, relative to `art-concept/shizuka/`: `tokens/tokens.json` (T),
   (S 13); that duration is a part concern. `motionKind` `bloom` is defined in
   the contract but unused by any style yet.
 - Colours are intentionally absent. Concept primary stays design intent only.
+
+## Stage 3 decoration
+`decor` "ink": secondary-colour ink wash, sumi spatter (accent and secondary), ghost glyphs 静 and 墨 (S 4 ghost kanji, ~10% alpha). `decorGlyphs` "静墨", `secondaryRole` `secondary`. `edgeRoughness` lowered 0.5 to 0.16 (retuned by eye); the card also caps the edge bite at 0.4 x padding so it never reaches the text. Countdown ink drop untouched.

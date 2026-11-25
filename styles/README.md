@@ -5,7 +5,7 @@ Style definitions and the selector service.
 - `<id>/Style.qml`: one style per folder, shape numbers and role names only.
 - Shape and motion character, beyond the numbers: `shape` (`rect`, `chamfer`,
   `ink`), `chamferSize`, `chamferCorners` (`all`, `diagonal`), `edgeRoughness`
-  (0..1), `motionKind` (`cut`, `settle`, `bloom`) and `glow` (0..1). They
+  (0..1), `motionKind` (`cut`, `settle`, `bloom`) and `glow` (0..1), and decoration: `decor` (tokens `hanko`, `halftone`, `marks`, `ink`), `secondaryRole`, `decorGlyphs`. They
   describe how a part must be drawn and moved; the part does the drawing.
   Full table: `docs/TASKS.md`, "Style contract". Parts must not infer
   character from `radius` alone.

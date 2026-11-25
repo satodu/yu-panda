@@ -54,6 +54,9 @@ Rectangle {
         readonly property real edgeRoughness: 0
         readonly property string motionKind: "cut"
         readonly property real glow: 0
+        readonly property string decor: ""
+        readonly property string secondaryRole: "secondary"
+        readonly property string decorGlyphs: ""
     }
     readonly property var st: YuStyle.current || fallbackStyle
     // Read a style property, with a default when the style object lacks it
@@ -294,6 +297,40 @@ Rectangle {
         return top + bot + " Z";
     }
 
+    // Edge amplitude for the ink outline. inkPath bites up to 1.6 x amp, so cap
+    // amp to keep the deepest bite well short of the text (pad px from the edge).
+    function inkAmp(base) { return Math.min(base * card.us * card.roughness, card.pad * 0.4); }
+
+    // Closed irregular blob (an ink wash patch), radii perturbed by noise.
+    function washPath(cx, cy, rx, ry, seed) {
+        let d = "";
+        const n = 36;
+        for (let i = 0; i < n; i++) {
+            const a = i / n * Math.PI * 2;
+            const k = 0.72 + 0.34 * card.vnoise(i * 7, seed);
+            d += (i === 0 ? "M " : " L ") + (cx + rx * k * Math.cos(a)).toFixed(1) + " " + (cy + ry * k * Math.sin(a)).toFixed(1);
+        }
+        return d + " Z";
+    }
+
+    // Sumi spatter: n tiny irregular dots scattered deterministically from the
+    // per-card seed, kept inside the card (margin m from the edge).
+    function specklePath(w, h, n, seed, m) {
+        let d = "";
+        for (let i = 0; i < n; i++) {
+            const x = m + card.hash01(i * 3 + 1, seed) * Math.max(1, w - 2 * m);
+            const y = m + card.hash01(i * 3 + 2, seed) * Math.max(1, h - 2 * m);
+            const r = (0.6 + 1.9 * Math.pow(card.hash01(i * 3 + 3, seed), 2.2)) * card.us;
+            for (let k = 0; k < 7; k++) {
+                const a = k / 7 * Math.PI * 2;
+                const rr = r * (0.8 + 0.4 * card.hash01(i * 11 + k, seed + 5));
+                d += (k === 0 ? "M " : " L ") + (x + rr * Math.cos(a)).toFixed(1) + " " + (y + rr * Math.sin(a)).toFixed(1);
+            }
+            d += " Z ";
+        }
+        return d;
+    }
+
     readonly property real shapeInset: Math.max(1, card.borderW) / 2
     readonly property color tintedSurface: Qt.tint(card.surfaceColor, Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.07))
 
@@ -338,14 +375,6 @@ Rectangle {
             joinStyle: ShapePath.MiterJoin
             PathSvg { path: card.isChamfer ? card.chamferPath(card.width, card.height, card.shapeInset) : "" }
         }
-        // Facet: a hairline parallel to the edge, a few px in.
-        ShapePath {
-            fillColor: "transparent"
-            strokeColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.20)
-            strokeWidth: 1
-            joinStyle: ShapePath.MiterJoin
-            PathSvg { path: card.isChamfer ? card.chamferPath(card.width, card.height, card.shapeInset + 4 * card.us) : "" }
-        }
     }
 
     // Ink: a wash halo under the body, the body with a brush-rough edge, and a
@@ -359,13 +388,178 @@ Rectangle {
         ShapePath {
             fillColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.16)
             strokeColor: "transparent"
-            PathSvg { path: card.isInk ? card.inkPath(card.width, card.height, card.cornerRadius * 0.6, 20 * card.us * card.roughness, card.inkSeed + 3) : "" }
+            PathSvg { path: card.isInk ? card.inkPath(card.width, card.height, card.cornerRadius * 0.6, card.inkAmp(20), card.inkSeed + 3) : "" }
         }
         ShapePath {
             fillColor: card.surfaceColor
             strokeColor: Qt.rgba(card.lineColor.r, card.lineColor.g, card.lineColor.b, 0.55)
             strokeWidth: Math.max(1, card.borderW)
-            PathSvg { path: card.isInk ? card.inkPath(card.width, card.height, card.cornerRadius * 0.6, 14 * card.us * card.roughness, card.inkSeed) : "" }
+            PathSvg { path: card.isInk ? card.inkPath(card.width, card.height, card.cornerRadius * 0.6, card.inkAmp(14), card.inkSeed) : "" }
+        }
+    }
+
+    // ---- Decoration (style `decor`): static, under the text, none when unifiedFrame
+    // Tokens in the style's `decor` string: hanko, halftone, marks, ink, glyphs.
+    readonly property string decorTokens: {
+        const d = card.sv("decor", "");
+        return " " + (Array.isArray(d) ? d.join(" ") : String(d).replace(/,/g, " ")) + " ";
+    }
+    function hasDecor(t) { return !card.unifiedFrame && card.decorTokens.indexOf(" " + t + " ") >= 0; }
+    readonly property color secondary: YuStyle.colorFor(String(card.sv("secondaryRole", "secondary")))
+    readonly property string decorGlyphs: String(card.sv("decorGlyphs", ""))
+    // CJK-capable families, first installed wins (Qt falls through the list).
+    readonly property var cjkFamilies: ["Shippori Mincho", "Noto Serif CJK JP", "Noto Sans CJK JP", "IPAexMincho", "Source Han Serif JP", "Source Han Sans JP", "Meiryo"]
+    readonly property var cjkSansFamilies: ["Noto Sans CJK JP", "Source Han Sans JP", "IPAexGothic", "Meiryo", "Noto Serif CJK JP"]
+
+    // First installed family of a list, else "" (the system fallback then picks a CJK face).
+    function pickFamily(list) {
+        const have = Qt.fontFamilies();
+        for (let i = 0; i < list.length; i++)
+            if (have.indexOf(list[i]) >= 0) return list[i];
+        return "";
+    }
+    readonly property string cjkSerif: card.pickFamily(card.cjkFamilies)
+    readonly property string cjkSans: card.pickFamily(card.cjkSansFamilies)
+
+    // Ink wash: two irregular patches of the secondary colour on the paper.
+    Shape {
+        visible: card.hasDecor("ink") && card.drawn
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: Qt.rgba(card.secondary.r, card.secondary.g, card.secondary.b, 0.15)
+            strokeColor: "transparent"
+            PathSvg { path: card.hasDecor("ink") ? card.washPath(card.width * 0.80, card.height * 0.60, card.width * 0.24, card.height * 0.34, card.inkSeed + 11) : "" }
+        }
+        ShapePath {
+            fillColor: Qt.rgba(card.secondary.r, card.secondary.g, card.secondary.b, 0.11)
+            strokeColor: "transparent"
+            PathSvg { path: card.hasDecor("ink") ? card.washPath(card.width * 0.30, card.height * 0.35, card.width * 0.20, card.height * 0.28, card.inkSeed + 23) : "" }
+        }
+    }
+
+    // Sumi spatter behind the text: accent and secondary specks, low alpha.
+    Shape {
+        visible: card.hasDecor("ink") && card.drawn
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            fillColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.30)
+            strokeColor: "transparent"
+            PathSvg { path: card.hasDecor("ink") ? card.specklePath(card.width, card.height, 9, card.inkSeed + 31, 6 * card.us) : "" }
+        }
+        ShapePath {
+            fillColor: Qt.rgba(card.secondary.r, card.secondary.g, card.secondary.b, 0.38)
+            strokeColor: "transparent"
+            PathSvg { path: card.hasDecor("ink") ? card.specklePath(card.width, card.height, 14, card.inkSeed + 47, 6 * card.us) : "" }
+        }
+    }
+
+    // Faint ghost glyphs (Shizuka: ghost kanji, 7% ink in the concept).
+    Item {
+        visible: card.hasDecor("ink") && card.drawn && card.decorGlyphs.length > 0
+        anchors.fill: parent
+        Text {
+            text: card.decorGlyphs.charAt(0)
+            anchors.right: parent.right
+            anchors.rightMargin: card.pad * 0.5
+            anchors.verticalCenter: parent.verticalCenter
+            font.family: card.cjkSerif
+            font.pixelSize: Math.min(card.height * 0.95, card.width * 0.4)
+            color: Qt.rgba(card.secondary.r, card.secondary.g, card.secondary.b, 0.10)
+        }
+        Text {
+            visible: card.decorGlyphs.length > 1
+            text: card.decorGlyphs.charAt(1)
+            anchors.left: parent.left
+            anchors.leftMargin: card.pad * 0.6
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: card.pad * 0.2
+            rotation: -6
+            font.family: card.cjkSerif
+            font.pixelSize: card.height * 0.38
+            color: Qt.rgba(card.secondary.r, card.secondary.g, card.secondary.b, 0.10)
+        }
+    }
+
+    // Halftone: a small dot grid fading out, top right corner. Painted once.
+    Canvas {
+        id: halftone
+        visible: card.hasDecor("halftone")
+        width: 64 * card.us
+        height: 40 * card.us
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.rightMargin: card.pad * 0.5
+        anchors.topMargin: card.pad * 0.5
+        renderStrategy: Canvas.Cooperative
+        readonly property color ink: card.secondary
+        onInkChanged: requestPaint()
+        onPaint: {
+            const ctx = getContext("2d");
+            ctx.reset();
+            const step = 8 * card.us, cols = Math.floor(width / step), rows = Math.floor(height / step);
+            ctx.fillStyle = Qt.rgba(ink.r, ink.g, ink.b, 0.28);
+            for (let r = 0; r < rows; r++)
+                for (let c = 0; c < cols; c++) {
+                    const f = (c + 1) / cols * (1 - r / (rows + 1));
+                    const rad = 0.4 + 1.9 * card.us * f;
+                    ctx.beginPath();
+                    ctx.arc(c * step + step / 2, r * step + step / 2, rad, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+        }
+    }
+
+    // Registration marks: tiny crosses in the four corners.
+    Repeater {
+        model: card.hasDecor("marks") ? 4 : 0
+        delegate: Item {
+            required property int index
+            readonly property real arm: 3 * card.us
+            width: arm * 2 + 1
+            height: width
+            x: (index % 2 === 0) ? 5 * card.us : card.width - width - 5 * card.us
+            y: (index < 2) ? 5 * card.us : card.height - height - 5 * card.us
+            Rectangle { anchors.centerIn: parent; width: parent.width; height: 1; color: Qt.rgba(card.secondary.r, card.secondary.g, card.secondary.b, 0.30) }
+            Rectangle { anchors.centerIn: parent; width: 1; height: parent.height; color: Qt.rgba(card.secondary.r, card.secondary.g, card.secondary.b, 0.30) }
+        }
+    }
+
+    // Hanko: red seal, square, 2x2 of two alternating glyphs, rotated -3 degrees.
+    Rectangle {
+        id: hanko
+        visible: card.hasDecor("hanko") && card.decorGlyphs.length > 0
+        readonly property real side: 28 * card.us
+        width: side
+        height: side
+        radius: 2 * card.us
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 4 * card.us
+        anchors.bottomMargin: 4 * card.us
+        rotation: -3
+        color: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.10)
+        border.width: Math.max(1, 2 * card.us)
+        border.color: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.32)
+        Grid {
+            anchors.centerIn: parent
+            columns: 2
+            Repeater {
+                model: 4
+                delegate: Text {
+                    required property int index
+                    width: hanko.side * 0.4
+                    height: width
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: card.decorGlyphs.charAt(((index % 2) + Math.floor(index / 2)) % 2 % Math.max(1, card.decorGlyphs.length))
+                    font.family: card.cjkSans
+                    font.weight: Font.Bold
+                    font.pixelSize: hanko.side * 0.34
+                    color: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.36)
+                }
+            }
         }
     }
 

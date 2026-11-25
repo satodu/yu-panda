@@ -189,3 +189,7 @@ rect, 0, all, 0, cut, 0).
   above the 16 px inset) on every side and shrinks the margins by the same amount,
   so the hard shadow and the glow are not clipped and the cards do not move.
   Namespace stays `ryoku-notifications`.
+
+## Decoration (stage 3)
+
+Driven by the style's `decor`, `secondaryRole` and `decorGlyphs` (see docs/TASKS.md). All static, drawn above the card fill and below the text, none when `unifiedFrame` is true. Galdr: none (the inner facet hairline was removed). Oriental Brutalismo: hanko, halftone, corner marks. Shizuka: ink wash, spatter, ghost glyphs; edge roughness 0.16 with the bite capped to 0.4 x padding. CJK font: first installed of Shippori Mincho, Noto Serif CJK JP, Noto Sans CJK JP (picked with `Qt.fontFamilies()`); this machine has Noto CJK, and a missing font falls back to the system face.

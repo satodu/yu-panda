@@ -41,3 +41,6 @@ Source files (in `../art-concept/galdr/`): `tokens/tokens.json` (T),
 - `Tokens` role names are an assumption: `Theme.primary` and `Theme.surface`
   exist in the shipped shell (seen in `notifications/`). Confirm they resolve
   the same way through `Tokens`.
+
+## Stage 3 decoration
+`decor` "" (none), `secondaryRole` `secondary`, `decorGlyphs` "". Owner feedback: the 4px inner facet hairline made a second border around the text; removed. One chamfered outline plus the accent glow remain.

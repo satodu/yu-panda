@@ -29,4 +29,9 @@ QtObject {
     readonly property real edgeRoughness: 0
     readonly property string motionKind: "cut"
     readonly property real glow: 0.35
+
+    // Decoration (see docs/TASKS.md, Style contract). Tokens, never colours.
+    readonly property string decor: ""
+    readonly property string secondaryRole: "secondary"
+    readonly property string decorGlyphs: ""
 }
