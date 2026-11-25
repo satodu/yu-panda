@@ -21,6 +21,12 @@ Source dir: `../art-concept/oriental-brutalismo/`. `tokens.json` = `tokens/token
 | `motionScale` | 0.5 | `tokens.json` keys `motion.quick` 120 / `motion.medium` 240 / `motion.slow` 360; MASTER sec. 13 hover 120-140ms. No fixed base for `Tokens.dur`, so 0.5 = minimal, assumed. Easing `motion.easing` is not part of the contract |
 | `accentRole` | `primary` | `tokens.json` key `color.primary` (role: hanko, active status). Concept hex not used; scheme role `Theme.primary` |
 | `surfaceRole` | `surface` | `tokens.json` keys `color.surface1` / `color.canvas` (graphite panels). Scheme role `Theme.surface` |
+| `shape` | `rect` | MASTER: square, 4px radius; no chamfer or ink edge |
+| `chamferSize` | 0 | Not applicable |
+| `chamferCorners` | `all` | Neutral; ignored for `rect` |
+| `edgeRoughness` | 0 | Not applicable: dry, exact edges |
+| `motionKind` | `cut` | MASTER sec. 13 "Signature: dry and hard. Mask wipes, no slow fade"; card entrance is a clip-path inset wipe from the left plus 24px slide; numbers and bars move in steps; bounce, elastic, blur forbidden |
+| `glow` | 0 | MASTER: "No diffuse shadow, no glow" (sec. 6 hover note); `primaryGlow` is a rare halo only |
 | `indicator` | `bar` | Task T1.1 brief (editorial, dry). MASTER sec. 5 uses hard bars/rules; no token |
 
 ## Notes

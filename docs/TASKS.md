@@ -20,7 +20,8 @@ Each task is written to be handed to one agent. Read `AGENTS.md`,
 
 Every style is one QML file, `styles/<id>/Style.qml`, exposing exactly these
 properties. Parallel tasks depend on these names, so do not rename or add any
-without asking. Values are numbers or strings, never colours.
+without asking. (Stage 1 of the visual-identity pass added the six shape and
+motion rows at the end.) Values are numbers or strings, never colours.
 
 | Property | Type | Meaning |
 | --- | --- | --- |
@@ -41,6 +42,12 @@ without asking. Values are numbers or strings, never colours.
 | `accentRole` | string | Material scheme key (for `Tokens.role()`) used as the accent, e.g. `primary` |
 | `surfaceRole` | string | Material scheme key (for `Tokens.role()`) used for surfaces, e.g. `surface` |
 | `indicator` | string | active-app marker: `bar`, `dot`, `nail` or `ink` |
+| `shape` | string | outline character: `rect` (square or `radius` corners), `chamfer` (straight 45-degree cuts, ignores `radius`), `ink` (irregular brush-like edge, see `edgeRoughness`) |
+| `chamferSize` | int | cut length in px along each edge; 0 when `shape` is not `chamfer` |
+| `chamferCorners` | string | which corners are cut: `all` or `diagonal` (top right and bottom left only); ignored unless `shape` is `chamfer` |
+| `edgeRoughness` | real | 0..1 irregularity of the edge for `shape` `ink`; 0 means a clean edge |
+| `motionKind` | string | entrance and state-change character: `cut` (hard mask wipe, no fade), `settle` (slow blur to sharp with a small slide), `bloom` (grow outward from a point) |
+| `glow` | real | 0..1 accent glow strength drawn with the accent role at low alpha; 0 means none |
 
 Colour decision (owner, 2026-11-25): no style has its own primary colour. All
 three use the colour scheme the user has active (matugen when the theme is

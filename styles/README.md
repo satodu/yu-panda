@@ -3,6 +3,12 @@
 Style definitions and the selector service.
 
 - `<id>/Style.qml`: one style per folder, shape numbers and role names only.
+- Shape and motion character, beyond the numbers: `shape` (`rect`, `chamfer`,
+  `ink`), `chamferSize`, `chamferCorners` (`all`, `diagonal`), `edgeRoughness`
+  (0..1), `motionKind` (`cut`, `settle`, `bloom`) and `glow` (0..1). They
+  describe how a part must be drawn and moved; the part does the drawing.
+  Full table: `docs/TASKS.md`, "Style contract". Parts must not infer
+  character from `radius` alone.
 - `YuStyle.qml`: singleton. `YuStyle.current` is the active style object,
   `YuStyle.setStyle(id)` switches and saves, `YuStyle.colorFor(roleName)`
   turns a role name such as `accentRole` into a live scheme colour.

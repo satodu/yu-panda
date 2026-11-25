@@ -25,4 +25,12 @@ QtObject {
     readonly property string accentRole: "primary"
     readonly property string surfaceRole: "surface"
     readonly property string indicator: "ink"
+
+    // Shape and motion character (not colours). See docs/TASKS.md, Style contract.
+    readonly property string shape: "ink"
+    readonly property int chamferSize: 0
+    readonly property string chamferCorners: "all"
+    readonly property real edgeRoughness: 0.5
+    readonly property string motionKind: "settle"
+    readonly property real glow: 0
 }

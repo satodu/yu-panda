@@ -21,13 +21,22 @@ Source files (in `../art-concept/galdr/`): `tokens/tokens.json` (T),
 | `motionScale` | 1.0 | T `motion.quick` 140, `medium` 260, `slow` 420. Neutral multiplier on `Tokens.dur(ms)`; no token maps to a ratio. |
 | `accentRole` | `primary` | T `color.primary` (ice `#8FF3FF`, role "focus, active, facet seal, leader lines"). Shell role `Theme.primary`. Concept hex is design intent only. |
 | `surfaceRole` | `surface` | T `color.ink` / `ink2` (near-black surfaces). Shell role `Theme.surface`. |
+| `shape` | `chamfer` | G s1 and s5: panels are chamfered, never rounded; G s7.1 draws it with clip-path |
+| `chamferSize` | 14 | T `geometry.chamfer` (G s5: panel 14, chip and tag 8, button 16). Card is a panel: 14. Small parts: caller uses 8 |
+| `chamferCorners` | `diagonal` | G s5: "Two corners cut at 45 degrees: top right and bottom left" (clip-path polygon in G s7.1) |
+| `edgeRoughness` | 0 | Not applicable: edges are exact |
+| `motionKind` | `cut` | docs/08: "Every reveal is diagonal (chamfer), never a pure fade"; precise, no bounce or glitch |
+| `glow` | 0.35 | T `color.primaryGlow` = primary at 35%; G s6 "inner glow ... active item only", restrained. docs/08: no pulsing neon |
 | `indicator` | `bar` | G s6 "Sweep": 2px primary bar; T `geometry.filet` 2 (filet-marked active panels) |
 
 ## Not expressible in the contract
 
-- Chamfer 14 (T `geometry.chamfer`), top-right and bottom-left cut.
-- `color.primaryGlow` and `primarySoft` halo. Glow is left to the part, drawn
-  with the accent role at low alpha.
+- Drawing the chamfer: a radius cannot, so the part draws it (Shape or
+  clip polygon) from `shape`, `chamferSize`, `chamferCorners`. The hairline
+  needs a two-layer or Shape outline because clip-path clips the border
+  (docs/03).
+- `glow` is a strength only; the part draws the halo with the accent role at
+  low alpha (inner glow on the active item, G s6).
 - Easing `cubic-bezier(0.3,0,0,1)` (T `motion.easing`) and slide 10 (T `motion.slide`).
 - `Tokens` role names are an assumption: `Theme.primary` and `Theme.surface`
   exist in the shipped shell (seen in `notifications/`). Confirm they resolve

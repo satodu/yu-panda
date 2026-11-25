@@ -21,4 +21,12 @@ QtObject {
     readonly property string accentRole: "primary"
     readonly property string surfaceRole: "surface"
     readonly property string indicator: "bar"
+
+    // Shape and motion character (not colours). See docs/TASKS.md, Style contract.
+    readonly property string shape: "chamfer"
+    readonly property int chamferSize: 14
+    readonly property string chamferCorners: "diagonal"
+    readonly property real edgeRoughness: 0
+    readonly property string motionKind: "cut"
+    readonly property real glow: 0.35
 }
