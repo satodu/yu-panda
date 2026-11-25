@@ -38,8 +38,8 @@ without asking. Values are numbers or strings, never colours.
 | `letterSpacing` | real | px |
 | `uppercaseLabels` | bool | labels and tags in capitals |
 | `motionScale` | real | multiplier on `Tokens.dur(ms)`, 0 means no motion |
-| `accentRole` | string | name of the `Tokens` role used as the accent |
-| `surfaceRole` | string | name of the `Tokens` role used for surfaces |
+| `accentRole` | string | Material scheme key (for `Tokens.role()`) used as the accent, e.g. `primary` |
+| `surfaceRole` | string | Material scheme key (for `Tokens.role()`) used for surfaces, e.g. `surface` |
 | `indicator` | string | active-app marker: `bar`, `dot`, `nail` or `ink` |
 
 Colour decision (owner, 2026-11-25): no style has its own primary colour. All

@@ -1,0 +1,21 @@
+# styles
+
+Style definitions and the selector service.
+
+- `<id>/Style.qml`: one style per folder, shape numbers and role names only.
+- `YuStyle.qml`: singleton. `YuStyle.current` is the active style object,
+  `YuStyle.setStyle(id)` switches and saves, `YuStyle.colorFor(roleName)`
+  turns a role name such as `accentRole` into a live scheme colour.
+  `YuStyle.accent` and `YuStyle.surface` are the two resolved colours.
+- `StyleLoader.qml`: holds the three style objects, resolves an id.
+- `qmldir`: registers the singleton. Required; `pragma Singleton` alone is not enough.
+
+Setting: `~/.config/yu-panda/style.json`, `{"style":"<id>"}`. Default and
+fallback: `oriental-brutalismo`. Edits to the file apply live.
+
+Use from a part in the overlay: `import "../styles"` (path relative to the
+file), then `YuStyle.current.radius`, `YuStyle.accent`.
+
+Role names are Material keys resolved by `Tokens.role()` from
+`Ryoku.Ui.Singletons`, so they must be real scheme keys (`primary`, `surface`,
+`onSurface`, ...), not `Tokens` property names (`sun`, `paper`).
