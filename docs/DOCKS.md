@@ -62,19 +62,56 @@ Use `Tokens` for colour, type, spacing, motion (`Tokens.snap`, `Tokens.move`,
 
 ## Dev loop (private, no publishing)
 
-1. Write `docks/<id>/Dock.qml` here.
-2. Make it installable locally. Either:
-   - copy it to `~/.local/share/ryoku/docks/<id>/` (the place a store install
-     lands; confirm the exact receipt/lock behaviour before relying on it), or
-   - clone `ryoku-dev/ryostore`, add the dock under `docks/<id>/` plus a
-     `registry.json` entry, run `tools/pack-product.py docks/<id>`, set
-     `~/.config/ryoku/ryostore-base`, then `ryostore install docks <id>`.
-3. Pick it in Edit desktop -> Dock.
-4. Watch `qs log -c shell -f` and `shell.log`.
-5. Remove the override when done: `rm ~/.config/ryoku/ryostore-base`.
+Result of testing (T0.2): copying a dock into `~/.local/share/ryoku/docks/<id>/`
+does not make it pickable. That folder is only the installed copy of a store
+dock, not what the shell reads. Found by reading the shipped shell source
+(`~/.local/share/ryoku/rashin/source/quickshell/`) and the state of the one
+installed dock, `engawa`. No test dock was installed, so nothing needed
+cleanup.
 
-Step 2 is still unverified for a purely local dock. Test it and record the
-result here.
+How the shell finds a dock:
+
+- The picker (`stage/modules/ii/editMode/EditDockDesignPicker.qml`) lists the
+  built-in designs plus the items of `ryostore catalog --category docks`. It
+  never scans a folder. A dock the catalog does not know is not listed.
+- The host (`shell/modules/dock/UniversalDockHost.qml`) runs a store dock from
+  `~/.local/state/ryoku/store/dock-views/<id>/<sha256>/Dock.qml`. It finds that
+  path from a row in `~/.local/state/ryoku/store/docks.json` (`id`, `version`,
+  `view`). `shell/services/lib/storeview.js` rejects a row with no version or
+  a view path that is not `dock-views/<id>/<64 hex digits>`, and the host then
+  draws the Ryoku dock.
+- `ryostore install docks <id>` writes both: the files under
+  `~/.local/share/ryoku/docks/<id>/` with a lock file
+  `~/.local/share/ryoku/docks/.ryostore-lock-<id>`, a receipt at
+  `~/.local/state/ryoku/store/docks/<id>.json` (file list with sha256), the
+  view under `dock-views/`, and the `docks.json` row.
+
+Do not hand-write `docks.json`, the receipt, the lock or the view folder. They
+belong to `ryostore`, and a wrong digest or row silently falls back to the
+Ryoku dock. The only route that goes through `ryostore` without publishing is:
+
+1. Write `docks/<id>/Dock.qml` here (plus `manifest.json`, which `ryostore`
+   expects for a product).
+2. Clone `ryoku-dev/ryostore`, add the dock under `docks/<id>/` plus a
+   `registry.json` entry, run `tools/pack-product.py docks/<id>`.
+3. Point `ryostore` at that checkout: write its path or base URL to
+   `~/.config/ryoku/ryostore-base`. The file does not exist by default and
+   is user-owned (`ryoku owner` says "user"). The `ryostore` binary contains the
+   strings `RYOSTORE_BASE` and `ryostore-base`, so an environment variable is
+   probably accepted too. The exact format of the value is not documented
+   locally; check the ryostore repo.
+4. `ryostore catalog --category docks` must now list the dock. Then
+   `ryostore install docks <id>`.
+5. Pick it in Edit desktop -> Dock (Design section).
+6. Watch `qs log -c shell -f` and `~/.local/state/ryoku/surfaces/shell.log`.
+7. When done: `ryostore remove docks <id>`, then
+   `rm ~/.config/ryoku/ryostore-base`.
+
+Not verified (needs the store checkout and a GUI session): steps 2 to 5 end to
+end, the format of the `ryostore-base` value, and whether the dock then shows in
+the picker. Quick check of a dock's source without installing: the Dock.qml
+import list and the contract above can be reviewed by hand, but only the shell
+can load it.
 
 ## Checklist before calling a dock done
 
