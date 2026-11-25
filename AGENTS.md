@@ -49,6 +49,7 @@ yu-panda/
   README.md            human overview
   install.sh           copy parts into the Ryoku overlay, materialize, reload
   docks/<id>/          one folder per dock (Dock.qml, README.md, LICENSE, assets/)
+  dev/                 local test helpers: dock-local.sh, fixtures/ (never installed by install.sh)
   notifications/       restyled card + STYLE.md (the spec and reapply guide)
   services/            service overlays (Notifs.qml)
   docs/                ARCHITECTURE, RYOKU-CONTEXT, DOCKS, ART-CONCEPT, WORKFLOW, ROADMAP

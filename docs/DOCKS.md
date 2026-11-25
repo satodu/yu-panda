@@ -94,24 +94,36 @@ Ryoku dock. The only route that goes through `ryostore` without publishing is:
    expects for a product).
 2. Clone `ryoku-dev/ryostore`, add the dock under `docks/<id>/` plus a
    `registry.json` entry, run `tools/pack-product.py docks/<id>`.
-3. Point `ryostore` at that checkout: write its path or base URL to
-   `~/.config/ryoku/ryostore-base`. The file does not exist by default and
-   is user-owned (`ryoku owner` says "user"). The `ryostore` binary contains the
-   strings `RYOSTORE_BASE` and `ryostore-base`, so an environment variable is
-   probably accepted too. The exact format of the value is not documented
-   locally; check the ryostore repo.
+3. Point `ryostore` at that checkout. The value is a `file://` URL:
+   `echo "file://<path to checkout>" > ~/.config/ryoku/ryostore-base`.
+   The file does not exist by default and is user-owned. For one session,
+   `RYOSTORE_BASE="file://<path>"` works instead (from the ryostore repo's
+   `DEVELOP.md`).
 4. `ryostore catalog --category docks` must now list the dock. Then
    `ryostore install docks <id>`.
 5. Pick it in Edit desktop -> Dock (Design section).
 6. Watch `qs log -c shell -f` and `~/.local/state/ryoku/surfaces/shell.log`.
-7. When done: `ryostore remove docks <id>`, then
+7. After a change: bump `version` in the registry entry, repack, press Update
+   on the dock's card (or reinstall). Installed copies update only when the
+   version moves.
+8. When done: `ryostore remove docks <id>`, then
    `rm ~/.config/ryoku/ryostore-base`.
 
-Not verified (needs the store checkout and a GUI session): steps 2 to 5 end to
-end, the format of the `ryostore-base` value, and whether the dock then shows in
-the picker. Quick check of a dock's source without installing: the Dock.qml
-import list and the contract above can be reviewed by hand, but only the shell
-can load it.
+Shortcut: `dev/dock-local.sh <id>` does steps 2 to 4 and 7 in one go. It copies
+`docks/<id>/` (or `dev/fixtures/<id>/`) into the checkout, adds the registry
+entry or bumps its patch version, repacks, points `ryostore-base` at the
+checkout if needed and installs. `dev/dock-local.sh <id> remove` uninstalls. The
+checkout defaults to `../ryostore` (a sibling of this repo, under `satodu/`);
+override with `RYOSTORE_CHECKOUT`. `dev/fixtures/yu-test/` is a throwaway dock
+(the store template) for trying the loop. The checkout is outside this repo and
+is never committed here.
+
+Verified 2026-11-25 with a throwaway dock `yu-test` (a copy of the store
+template), checkout at `../ryostore` (sibling of this repo): the catalog listed
+it, `ryostore install docks yu-test` ran download, extract, verify and apply, and
+it wrote the files, a view folder and a row in `docks.json`. Nothing was
+published. Still not verified: seeing it in the picker (needs a GUI session) and
+whether it loads without a shell error.
 
 ## Checklist before calling a dock done
 
