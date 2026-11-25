@@ -122,8 +122,9 @@ Verified 2026-11-25 with a throwaway dock `yu-test` (a copy of the store
 template), checkout at `../ryostore` (sibling of this repo): the catalog listed
 it, `ryostore install docks yu-test` ran download, extract, verify and apply, and
 it wrote the files, a view folder and a row in `docks.json`. Nothing was
-published. Still not verified: seeing it in the picker (needs a GUI session) and
-whether it loads without a shell error.
+published. It then showed up in Edit desktop -> Dock (confirmed by the owner). The script
+creates `ryostore-base` on demand; remove it when not testing so the store
+tracks the real catalogue again.
 
 ## Checklist before calling a dock done
 
