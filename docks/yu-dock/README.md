@@ -58,7 +58,7 @@ When floating:
 | Plank | straight, small radius, no shadow | crystal cut at 45 degrees, top right and bottom left | straight, soft radius |
 | Decoration | dot matrix at the start, hanko at the end | targeting brackets, tick ruler, rune tag | ink washes, spatter, faint kanji |
 | Active app | straight bar on the screen edge | bar with slanted ends | ink drop spreading behind the icon |
-| Window marks | squares | slanted ticks | ink dots |
+| Open-app marks | one katakana per window | one rune per window | a single ink drop |
 | Hover | flat block rising from the edge | chamfered facet and a light bar | pale wash |
 | Entrance | straight wipe | 45-degree facet reveal, then a light bar | slow fade and rise |
 | Name tag | wipes in, hard offset shadow | facet reveal, accent filet | drifts in slowly |
@@ -69,7 +69,8 @@ casts no shadow. The only rim is the one printed on the hanko seal.
 ## What it does
 
 - Pinned apps first, then running ones.
-- One mark per open window, up to four. A long fourth mark means more than four.
+- Katakana or runes: one per open window, up to four; a "+" fourth means more.
+  Shizuka shows one identical accent ink drop under every open app.
 - Name tag on hover.
 - Click opens or focuses, middle click opens a new window, right click opens the
   Ryoku dock menu.
@@ -107,7 +108,7 @@ settle stays under 1.2 s.
 | `Prefs.qml` | reads `dock.json` live |
 | `Plank.qml` | app row and entrance |
 | `PlankSkin.qml` | body, shadow and decoration |
-| `Tile.qml` | one app: icon, hover, indicator, window marks, clicks |
+| `Tile.qml` | one app: icon, hover, indicator, open-app marks, clicks |
 | `NameTag.qml` | the hover tag |
 | `lib/shapes.js` | polygon clipping and ink shapes |
 

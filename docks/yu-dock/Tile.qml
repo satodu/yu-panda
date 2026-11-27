@@ -6,7 +6,7 @@ import shell.services
 import "lib/shapes.js" as Shapes
 
 // One app: its icon, the hover effect of the style, the active-app indicator
-// and one mark per open window (up to four; a long fourth mark means more).
+// and the open-app marks (letters per window, or one ink drop).
 Item {
     id: tile
 
@@ -185,49 +185,48 @@ Item {
         }
     }
 
-    // ── one mark per window ─────────────────────────────────────────────
+    // ── open-app marks ──────────────────────────────────────────────────
+    // Glyph styles: one small letter per window (runes or kana, up to four;
+    // a fourth "+" means more). The first letter depends on the app.
+    readonly property string markChars: tile.look.has("runes") ? "ᚠᚢᚦᚨᚱᚷᚹᚺᛈᛉᛒᛖᛗᛞᛟ" : "アイウエオカキクケコサシ"
     Repeater {
-        model: Math.min(4, tile.windows)
-        delegate: Shape {
-            id: mark
+        model: tile.look.ink ? 0 : Math.min(4, tile.windows)
+        delegate: Text {
             required property int index
             readonly property int shown: Math.min(4, tile.windows)
-            readonly property bool overflow: tile.windows > 4 && index === 3
-            readonly property real size: Math.max(3, tile.look.px(4))
-            readonly property real space: Math.max(2, tile.look.px(3))
-            readonly property real len: overflow ? size * 2.5 : size
-            // the whole row, centred along the tile
-            readonly property real total: shown * size + (shown - 1) * space
-                + (tile.windows > 4 ? size * 1.5 : 0)
-            readonly property real start: ((tile.horizontal ? tile.width : tile.height) - total) / 2
-                + index * (size + space)
-            // distance of the mark's centre from the screen edge
-            readonly property real inward: Math.max(size / 2 + 1, tile.look.px(tile.look.ink ? 6 : 7))
+            readonly property real cell: tile.look.px(10)
+            readonly property real along: ((tile.horizontal ? tile.width : tile.height) - shown * cell) / 2
+                + (index + 0.5) * cell
+            // distance of the letter's centre from the screen edge
+            readonly property real inward: Math.max(7, tile.look.px(9))
 
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                fillColor: tile.active ? tile.look.accent : tile.look.alpha(tile.look.text, 0.62)
-                strokeColor: "transparent"
-                PathSvg {
-                    path: {
-                        const a = mark.start, b = a + mark.len, h = mark.size / 2, c = mark.inward;
-                        if (tile.look.ink) {
-                            const mid = (a + b) / 2;
-                            const r = h * (tile.active ? 1.35 : 1.15);
-                            return Shapes.blob(tile.pointX(mid, c), tile.pointY(mid, c),
-                                tile.horizontal ? mark.len / 2 * 1.2 : r, tile.horizontal ? r : mark.len / 2 * 1.2,
-                                Shapes.seedFrom(tile.appId) + mark.index * 7, 0.74, 0.42);
-                        }
-                        const s = tile.look.chamfered ? h : 0;
-                        return Shapes.path([
-                            [tile.pointX(a - s, c - h), tile.pointY(a - s, c - h)],
-                            [tile.pointX(b - s, c - h), tile.pointY(b - s, c - h)],
-                            [tile.pointX(b + s, c + h), tile.pointY(b + s, c + h)],
-                            [tile.pointX(a + s, c + h), tile.pointY(a + s, c + h)]
-                        ]);
-                    }
-                }
+            x: Math.round(tile.pointX(along, inward) - width / 2)
+            y: Math.round(tile.pointY(along, inward) - height / 2)
+            text: tile.windows > 4 && index === 3 ? "+"
+                : tile.markChars.charAt((Shapes.seedFrom(tile.appId) + index) % tile.markChars.length)
+            font.family: tile.look.has("runes") ? tile.look.runeFamily : tile.look.cjkSans
+            font.pixelSize: tile.look.has("runes") ? Math.max(8, tile.look.px(10))
+                : Math.max(7, tile.look.px(9))
+            font.weight: Font.Bold
+            color: tile.active ? tile.look.accent : tile.look.alpha(tile.look.text, 0.62)
+        }
+    }
+
+    // Ink style: a single drop of accent ink, the same under every open app.
+    Shape {
+        id: drop
+        visible: tile.look.ink && tile.windows > 0
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        readonly property real r: Math.max(2, tile.look.px(3))
+        readonly property real inward: Math.max(r + 1, tile.look.px(6))
+        readonly property real along: (tile.horizontal ? tile.width : tile.height) / 2
+        ShapePath {
+            fillColor: tile.look.accent
+            strokeColor: "transparent"
+            PathSvg {
+                path: drop.visible ? Shapes.blob(tile.pointX(drop.along, drop.inward),
+                    tile.pointY(drop.along, drop.inward), drop.r * 1.15, drop.r, 7, 0.74, 0.42) : "M 0 0"
             }
         }
     }
