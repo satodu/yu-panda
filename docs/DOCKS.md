@@ -137,6 +137,11 @@ dock per style later. Details are in `docks/yu-dock/README.md`.
   `qmldir`, `*/Style.qml`) into `<checkout>/docks/<id>/styles/` for any dock
   with that import line. `styles/` in this repo stays the only source. Never
   commit the copy.
+- Floating mode is the dock's own setting, `~/.config/yu-panda/dock.json`
+  `{"floating": true}`, read live. The Yu Panda app (`app/`) has the switch
+  ("Dock flutuante"). Missing or invalid means flush.
+- Update an installed copy by running `dev/dock-local.sh yu-dock` again: it bumps
+  the version, repacks and reinstalls.
 - Because of this the repo folder does not load by itself. Test the packaged
   copy.
 - A change in `styles/` reaches the installed dock only after the script runs

@@ -21,6 +21,8 @@ QtObject {
     required property real room
     required property int appCount
     required property string edge
+    // Detached from the screen edge by a small gap, every corner shaped.
+    property bool floating: false
 
     function val(name, fallback) {
         const v = root.style ? root.style[name] : undefined;
@@ -67,6 +69,9 @@ QtObject {
     // The strip between the icons and the screen edge: indicator and count marks.
     readonly property real band: Math.max(8, root.px(11))
     readonly property real depth: Math.round(root.pad + root.iconSize + root.band)
+    // Space between the screen edge and the plank, and how far in it reaches.
+    readonly property real edgeGap: root.floating ? Math.max(4, root.px(8)) : 0
+    readonly property real extent: root.depth + root.edgeGap
     // One app's slot along the plank: the icon and its share of the gaps.
     readonly property real slot: Math.round(root.iconSize + root.gap)
     readonly property real lead: root.px(root.baseLead)
@@ -75,7 +80,8 @@ QtObject {
     readonly property real radiusSmall: root.px(root.val("radiusSmall", 4))
     readonly property real chamfer: Math.min(root.px(root.baseChamfer), root.depth * 0.35)
     readonly property int shadowLevel: root.val("shadowLevel", 0)
-    // Offset of the shadow: along the plank and away from the screen edge.
+    // The name tag's shadow (the plank casts none): offset along the edge and
+    // away from it.
     readonly property real shadow: root.chamfered || root.shadowLevel <= 0 ? 0
         : root.shadowLevel >= 2 ? Math.max(2, root.px(4)) : Math.max(1, root.px(2))
     readonly property real shadowX: root.edge === "right" ? -root.shadow : root.shadow

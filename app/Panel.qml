@@ -51,6 +51,11 @@ Item {
         onSaveError: root.report(false, "Não foi possível salvar " + settings.path + ".")
     }
 
+    DockSettings {
+        id: dockSettings
+        onSaveError: root.report(false, "Não foi possível salvar " + dockSettings.path + ".")
+    }
+
     CommandRunner {
         id: themeRunner
         onDone: (ok, text) => root.report(ok, text)
@@ -78,7 +83,7 @@ Item {
         spacing: Tokens.s3
 
         Label {
-            text: "Estilo das notificações"
+            text: "Estilo do Yu Panda"
             font.pixelSize: Tokens.fRow
             font.weight: Font.DemiBold
         }
@@ -146,6 +151,36 @@ Item {
             text: "Notificação de teste"
             armed: !notifyRunner.busy
             onAct: root.sendTestNotification()
+        }
+
+        Label {
+            Layout.topMargin: Tokens.s4
+            text: "Dock"
+            font.pixelSize: Tokens.fRow
+            font.weight: Font.DemiBold
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Tokens.s3
+
+            Label { text: "Dock flutuante" }
+
+            Ui.Sw {
+                on: dockSettings.floating
+                onToggled: value => {
+                    root.report(true, "");
+                    dockSettings.setFloating(value);
+                }
+            }
+        }
+
+        Label {
+            text: dockSettings.floating
+                  ? "Ligado: a Yu Dock fica solta, afastada da borda da tela."
+                  : "Desligado: a Yu Dock fica encostada na borda da tela."
+            color: Tokens.inkDim
+            font.pixelSize: Tokens.fSmall
         }
 
         // Status line. Keeps its height when empty so the window does not jump.

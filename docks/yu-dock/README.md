@@ -1,7 +1,8 @@
 # Yu Dock
 
-One dock, three looks. The plank sits flush with a screen edge, wears the active
-yu-panda style and changes with it, without a reload.
+One dock, three looks. The plank sits on a screen edge, wears the active
+yu-panda style and changes with it, without a reload. It is flush with the edge by
+default and can float off it.
 
 ## Install
 
@@ -27,20 +28,43 @@ that file. A missing file or an unknown id means `oriental-brutalismo`.
 
 Colours always come from your colour scheme, through the role names in the style.
 
+## Floating
+
+Turn on **Dock flutuante** in the Yu Panda app. It writes
+`~/.config/yu-panda/dock.json`:
+
+```json
+{ "floating": true }
+```
+
+The dock reads the file live. A missing folder or file, bad JSON or any value
+other than `true` mean flush.
+
+When floating:
+
+- The plank stands a small gap off the edge (8 px at icon size 44, never under 4).
+- Oriental Brutalismo and Shizuka round all four corners with the same radius.
+- Galdr keeps its shape: cuts at the top right and bottom left, the other two
+  corners square.
+- The reserved space (when not hiding) and the menu clearance include the gap.
+- With auto-hide on, the strip at the screen edge covers the gap, so the pointer
+  can move from the edge to the plank. That strip takes clicks. With auto-hide
+  off the gap is click-through.
+
 ## The three looks
 
 | | Oriental Brutalismo | Galdr | Shizuka |
 | --- | --- | --- | --- |
-| Plank | straight, small radius, hard offset shadow | crystal cut at 45 degrees, top right and bottom left | straight, soft radius |
+| Plank | straight, small radius, no shadow | crystal cut at 45 degrees, top right and bottom left | straight, soft radius |
 | Decoration | dot matrix at the start, hanko at the end | targeting brackets, tick ruler, rune tag | ink washes, spatter, faint kanji |
 | Active app | straight bar on the screen edge | bar with slanted ends | ink drop spreading behind the icon |
 | Window marks | squares | slanted ticks | ink dots |
 | Hover | flat block rising from the edge | chamfered facet and a light bar | pale wash |
 | Entrance | straight wipe | 45-degree facet reveal, then a light bar | slow fade and rise |
-| Name tag | wipes in, hard shadow | facet reveal, accent filet | drifts in slowly |
+| Name tag | wipes in, hard offset shadow | facet reveal, accent filet | drifts in slowly |
 
-No style draws a border around the plank, the icons or the tag. The only rim is
-the one printed on the hanko seal.
+No style draws a border around the plank, the icons or the tag, and the plank
+casts no shadow. The only rim is the one printed on the hanko seal.
 
 ## What it does
 
@@ -68,6 +92,7 @@ dock scales them as follows, then scales everything with the icon size.
 | Chamfer | `chamferSize` x 1 | 0 | 14 | 0 |
 | Strip on the edge side | fixed | 11 | 11 | 11 |
 | Thickness | padding + icon + strip | 62 | 62 | 63 |
+| Floating gap | fixed, at least 4 | 8 | 8 | 8 |
 
 Radius is capped at 45% of the thickness and the chamfer at 35%. `motionScale`
 multiplies each base duration and every result is capped, so Shizuka's slow
@@ -79,6 +104,7 @@ settle stays under 1.2 s.
 | --- | --- |
 | `Dock.qml` | host contract, window, input mask, hide and reveal |
 | `Look.qml` | sizes, colours, type and motion taken from the style |
+| `Prefs.qml` | reads `dock.json` live |
 | `Plank.qml` | app row and entrance |
 | `PlankSkin.qml` | body, shadow and decoration |
 | `Tile.qml` | one app: icon, hover, indicator, window marks, clicks |

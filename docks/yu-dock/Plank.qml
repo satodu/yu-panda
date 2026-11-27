@@ -14,7 +14,6 @@ Item {
     required property var pins
     required property string screenName
     property bool magnify: true
-    property bool shadowShown: true
 
     readonly property bool horizontal: plank.look.horizontal
     readonly property real length: plank.look.lead + plank.apps.length * plank.look.slot + plank.look.tail
@@ -84,19 +83,12 @@ Item {
     Item {
         id: wipe
         readonly property bool running: plank.look.cut && plank.reveal < 1
-        readonly property real room: wipe.running ? plank.look.shadow : 0
         clip: wipe.running
-        x: -wipe.room
-        y: -wipe.room
-        width: wipe.running && plank.horizontal ? (plank.width + 2 * wipe.room) * plank.reveal
-            : plank.width + 2 * wipe.room
-        height: wipe.running && !plank.horizontal ? (plank.height + 2 * wipe.room) * plank.reveal
-            : plank.height + 2 * wipe.room
+        width: wipe.running && plank.horizontal ? plank.width * plank.reveal : plank.width
+        height: wipe.running && !plank.horizontal ? plank.height * plank.reveal : plank.height
 
         Item {
             id: body
-            x: wipe.room
-            y: wipe.room
             width: plank.width
             height: plank.height
 
@@ -113,7 +105,6 @@ Item {
                 look: plank.look
                 edge: plank.edge
                 reveal: plank.look.facet ? plank.reveal : 1
-                shadowShown: plank.shadowShown
                 seed: Shapes.seedFrom(plank.screenName)
             }
 
@@ -147,7 +138,7 @@ Item {
                             plank.hoverIndex = -1;
                     }
                     onMenuAsked: (globalX, globalY, windows, isPinned) => Dock.openMenu(app.appId,
-                        isPinned, windows, globalX, globalY, plank.screenName, plank.edge, plank.look.depth)
+                        isPinned, windows, globalX, globalY, plank.screenName, plank.edge, plank.look.extent)
                 }
             }
 

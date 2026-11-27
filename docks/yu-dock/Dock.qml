@@ -9,8 +9,9 @@ import stage
 // it packs the dock, so the styles keep one source.
 import "styles"
 
-// Yu Dock: one plank flush with the screen edge that wears the active yu-panda
-// style (Oriental Brutalismo, Galdr or Shizuka) and changes with it, live.
+// Yu Dock: one plank on a screen edge, flush with it or floating off it, that
+// wears the active yu-panda style (Oriental Brutalismo, Galdr or Shizuka) and
+// changes with it, live.
 Item {
     id: root
 
@@ -35,23 +36,31 @@ Item {
     readonly property real screenWidth: root.screen?.width ?? 1920
     readonly property real screenHeight: root.screen?.height ?? 1080
 
+    // ── the dock's own setting (~/.config/yu-panda/dock.json) ───────────
+    Prefs { id: prefs }
+
     Look {
         id: skinLook
         style: YuStyle.current
         edge: root.edge
+        floating: prefs.floating
         wantedSize: root.wantedSize
         // leave the ends of the edge free, more of it on a side edge for bars
         room: root.horizontal ? root.screenWidth * 0.96 : root.screenHeight * 0.88
         appCount: root.apps.length
     }
 
+    // The plank's thickness, its gap from the edge, and the two together.
     readonly property real depth: skinLook.depth
+    readonly property real edgeGap: skinLook.edgeGap
+    readonly property real extent: skinLook.extent
     // Click-through room beyond the plank for magnified icons and the name tag.
     readonly property real headroom: root.horizontal
         ? Math.round(skinLook.iconSize * 0.3) + skinLook.px(56) : 220
-    // What a hidden plank leaves on the edge, and how far in it listens.
+    // What a hidden plank leaves on the edge, and how far in the edge strip
+    // listens. It spans a floating plank's gap, so the pointer can cross it.
     readonly property real sliver: 3
-    readonly property real reach: 6
+    readonly property real reach: Math.max(6, root.edgeGap)
 
     readonly property bool fullscreen: Wm.outputHasFullscreen(root.screenName)
     readonly property bool menuHere: Dock.menuOpen && Dock.menuScreen === root.screenName
@@ -76,11 +85,11 @@ Item {
     // The edge this dock holds while the Stage Editor frames its monitor, so
     // the editor's desktop icons keep clear of it.
     function publishInset() {
-        GlobalStates.setDockInset(root.screenName, root.stageEditing ? root.edge : "", root.depth);
+        GlobalStates.setDockInset(root.screenName, root.stageEditing ? root.edge : "", root.extent);
     }
     onStageEditingChanged: root.publishInset()
     onEdgeChanged: root.publishInset()
-    onDepthChanged: root.publishInset()
+    onExtentChanged: root.publishInset()
     Component.onCompleted: {
         root.publishInset();
         Qt.callLater(plank.playReveal);
@@ -98,7 +107,7 @@ Item {
         WlrLayershell.layer: root.stageEditing ? WlrLayer.Overlay : WlrLayer.Top
         exclusionMode: ExclusionMode.Normal
         // A dock that stays put keeps windows clear of it; one that hides floats.
-        exclusiveZone: root.autohide ? 0 : root.depth
+        exclusiveZone: root.autohide ? 0 : root.extent
         anchors {
             left: root.horizontal || root.edge === "left"
             right: root.horizontal || root.edge === "right"
@@ -136,7 +145,7 @@ Item {
             id: frame
             screenName: root.screenName
             edge: root.edge
-            restThickness: root.depth + root.headroom
+            restThickness: root.extent + root.headroom
             screenWidth: root.screenWidth
             screenHeight: root.screenHeight
             originX: window.anchors.left ? 0 : screenWidth - window.width
@@ -151,22 +160,24 @@ Item {
                 pins: root.pins
                 screenName: root.screenName
                 magnify: root.magnify
-                shadowShown: root.revealed
 
-                // Flush with the edge. Hidden, it slides off and leaves its
-                // sliver; for a full-screen window it leaves nothing.
+                // At rest it is flush with the edge, or the gap off it. Hidden,
+                // it slides off and leaves its sliver on the edge; for a
+                // full-screen window it leaves nothing.
                 readonly property real away: root.revealed ? 0
-                    : root.gone ? root.depth + skinLook.shadow + 2 : root.depth - root.sliver
+                    : root.gone ? root.extent + 2 : root.extent - root.sliver
                 // Distance moved off the edge, animated on its own so a change
                 // of edge or length never glides across the screen.
                 property real offset: away
                 Behavior on offset {
                     NumberAnimation { duration: skinLook.slideMs; easing.type: skinLook.appearCurve }
                 }
+                // distance of the plank from its edge, negative once off it
+                readonly property real inset: root.edgeGap - offset
                 x: root.horizontal ? Math.round((parent.width - width) / 2)
-                    : root.edge === "left" ? -offset : parent.width - width + offset
+                    : root.edge === "left" ? inset : parent.width - width - inset
                 y: !root.horizontal ? Math.round((parent.height - height) / 2)
-                    : root.edge === "top" ? -offset : parent.height - height + offset
+                    : root.edge === "top" ? inset : parent.height - height - inset
             }
 
             NameTag {

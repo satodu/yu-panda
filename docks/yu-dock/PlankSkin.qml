@@ -2,9 +2,9 @@ import QtQuick
 import QtQuick.Shapes
 import "lib/shapes.js" as Shapes
 
-// The plank's body and its static decoration, all driven by the style: hard
-// shadow, straight or chamfered fill, then whatever the `decor` tokens name.
-// No borders anywhere. Nothing here takes input.
+// The plank's body and its static decoration, all driven by the style: straight
+// or chamfered fill, then whatever the `decor` tokens name. No border and no
+// shadow around the plank. Nothing here takes input.
 Item {
     id: skin
 
@@ -12,7 +12,6 @@ Item {
     required property string edge
     // 0..1 progress of the facet wipe; 1 when the plank is fully drawn.
     property real reveal: 1
-    property bool shadowShown: true
     property int seed: 0
 
     readonly property bool horizontal: skin.look.horizontal
@@ -24,27 +23,17 @@ Item {
     readonly property real decorOpacity: skin.look.facet ? skin.reveal : 1
     readonly property real tailOpacity: skin.look.facet ? Math.max(0, skin.reveal * 4 - 3) : 1
 
-    // Only the two corners away from the screen edge are rounded.
-    readonly property real cornerTL: skin.edge === "bottom" || skin.edge === "right" ? skin.look.radius : 0
-    readonly property real cornerTR: skin.edge === "bottom" || skin.edge === "left" ? skin.look.radius : 0
-    readonly property real cornerBL: skin.edge === "top" || skin.edge === "right" ? skin.look.radius : 0
-    readonly property real cornerBR: skin.edge === "top" || skin.edge === "left" ? skin.look.radius : 0
+    // Flush, only the two corners away from the screen edge are rounded.
+    // Floating, all four are.
+    function corner(edgeA, edgeB) {
+        return skin.look.floating || skin.edge === edgeA || skin.edge === edgeB ? skin.look.radius : 0;
+    }
+    readonly property real cornerTL: skin.corner("bottom", "right")
+    readonly property real cornerTR: skin.corner("bottom", "left")
+    readonly property real cornerBL: skin.corner("top", "right")
+    readonly property real cornerBR: skin.corner("top", "left")
 
     // ── body ────────────────────────────────────────────────────────────
-    Rectangle {
-        visible: !skin.look.chamfered && skin.look.shadow > 0
-        x: skin.look.shadowX
-        y: skin.look.shadowY
-        width: skin.width
-        height: skin.height
-        topLeftRadius: skin.cornerTL
-        topRightRadius: skin.cornerTR
-        bottomLeftRadius: skin.cornerBL
-        bottomRightRadius: skin.cornerBR
-        color: skin.look.shadowColor
-        opacity: skin.shadowShown ? 1 : 0
-    }
-
     Rectangle {
         visible: !skin.look.chamfered
         anchors.fill: parent
