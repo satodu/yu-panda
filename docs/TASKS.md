@@ -48,7 +48,7 @@ motion rows at the end.) Values are numbers or strings, never colours.
 | `edgeRoughness` | real | 0..1 irregularity of the edge for `shape` `ink`; 0 means a clean edge |
 | `motionKind` | string | entrance and state-change character: `cut` (hard mask wipe, no fade), `settle` (slow blur to sharp with a small slide), `bloom` (grow outward from a point) |
 | `glow` | real | 0..1 accent glow strength drawn with the accent role at low alpha; 0 means none |
-| `decor` | string | space-separated decoration tokens drawn static under the text, `""` none: `hanko` (red seal, needs `decorGlyphs`), `halftone` (fading dot grid), `marks` (corner registration crosses), `ink` (secondary-colour wash, sumi spatter, ghost glyphs) |
+| `decor` | string | space-separated decoration tokens drawn static under the text, `""` none: `hanko` (red seal, needs `decorGlyphs`), `halftone` (equal-dot matrix), `marks` (corner registration crosses), `ink` (secondary-colour wash, sumi spatter, ghost glyphs), `brackets` (corner targeting brackets), `ruler` (14-tick top ruler), `runes` (rune tag, needs `decorGlyphs`) |
 | `secondaryRole` | string | Material scheme key (for `Tokens.role()`) for the secondary decoration colour (ink wash, dots, marks), e.g. `secondary` |
 | `decorGlyphs` | string | CJK characters used by `hanko` (two, alternating 2x2) and `ink` (ghost glyphs, first big, second small); `""` none |
 

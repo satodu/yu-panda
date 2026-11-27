@@ -31,7 +31,7 @@ QtObject {
     readonly property real glow: 0.35
 
     // Decoration (see docs/TASKS.md, Style contract). Tokens, never colours.
-    readonly property string decor: ""
+    readonly property string decor: "brackets ruler runes"
     readonly property string secondaryRole: "secondary"
-    readonly property string decorGlyphs: ""
+    readonly property string decorGlyphs: "ᚷᚨᛚᛞᚱ"
 }

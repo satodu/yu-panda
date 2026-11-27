@@ -399,7 +399,8 @@ Rectangle {
     }
 
     // ---- Decoration (style `decor`): static, under the text, none when unifiedFrame
-    // Tokens in the style's `decor` string: hanko, halftone, marks, ink, glyphs.
+    // Tokens in the style's `decor` string: hanko, halftone, marks, ink,
+    // brackets, ruler, runes.
     readonly property string decorTokens: {
         const d = card.sv("decor", "");
         return " " + (Array.isArray(d) ? d.join(" ") : String(d).replace(/,/g, " ")) + " ";
@@ -423,8 +424,10 @@ Rectangle {
 
     // Ink wash: two irregular patches of the secondary colour on the paper.
     Shape {
-        visible: card.hasDecor("ink") && card.drawn
+        visible: card.hasDecor("ink")
         anchors.fill: parent
+        anchors.margins: card.borderW
+        clip: true
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             fillColor: Qt.rgba(card.secondary.r, card.secondary.g, card.secondary.b, 0.15)
@@ -440,8 +443,10 @@ Rectangle {
 
     // Sumi spatter behind the text: accent and secondary specks, low alpha.
     Shape {
-        visible: card.hasDecor("ink") && card.drawn
+        visible: card.hasDecor("ink")
         anchors.fill: parent
+        anchors.margins: card.borderW
+        clip: true
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             fillColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.30)
@@ -457,7 +462,7 @@ Rectangle {
 
     // Faint ghost glyphs (Shizuka: ghost kanji, 7% ink in the concept).
     Item {
-        visible: card.hasDecor("ink") && card.drawn && card.decorGlyphs.length > 0
+        visible: card.hasDecor("ink") && card.decorGlyphs.length > 0
         anchors.fill: parent
         Text {
             text: card.decorGlyphs.charAt(0)
@@ -482,7 +487,7 @@ Rectangle {
         }
     }
 
-    // Halftone: a small dot grid fading out, top right corner. Painted once.
+    // Dot matrix: equal dots on a regular grid, top right corner. Painted once.
     Canvas {
         id: halftone
         visible: card.hasDecor("halftone")
@@ -502,13 +507,56 @@ Rectangle {
             ctx.fillStyle = Qt.rgba(ink.r, ink.g, ink.b, 0.28);
             for (let r = 0; r < rows; r++)
                 for (let c = 0; c < cols; c++) {
-                    const f = (c + 1) / cols * (1 - r / (rows + 1));
-                    const rad = 0.4 + 1.9 * card.us * f;
                     ctx.beginPath();
-                    ctx.arc(c * step + step / 2, r * step + step / 2, rad, 0, Math.PI * 2);
+                    ctx.arc(c * step + step / 2, r * step + step / 2, 1.2 * card.us, 0, Math.PI * 2);
                     ctx.fill();
                 }
         }
+    }
+
+    // Targeting brackets: two L marks on the square corners (the ones the
+    // diagonal chamfer leaves uncut: top left and bottom right).
+    Repeater {
+        model: card.hasDecor("brackets") ? 2 : 0
+        delegate: Item {
+            required property int index
+            readonly property real arm: 14 * card.us
+            readonly property real line: 1.5 * card.us
+            readonly property real inset: 4 * card.us
+            readonly property color ink: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.60)
+            width: arm
+            height: arm
+            x: index === 0 ? inset : card.width - arm - inset
+            y: index === 0 ? inset : card.height - arm - inset
+            Rectangle { y: parent.index === 0 ? 0 : parent.height - height; width: parent.arm; height: parent.line; color: parent.ink }
+            Rectangle { x: parent.index === 0 ? 0 : parent.width - width; width: parent.line; height: parent.arm; color: parent.ink }
+        }
+    }
+
+    // Tick ruler: 14 ticks hanging from the top edge, every 4th one longer.
+    Repeater {
+        model: card.hasDecor("ruler") ? 14 : 0
+        delegate: Rectangle {
+            required property int index
+            x: card.width - card.chamferPx - 12 * card.us - (13 - index) * 5 * card.us
+            y: card.borderW
+            width: Math.max(1, card.us)
+            height: (index % 4 === 0 ? 6 : 3) * card.us
+            color: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.45)
+        }
+    }
+
+    // Rune tag: real Elder Futhark runes beside the bottom left chamfer.
+    Text {
+        visible: card.hasDecor("runes") && card.decorGlyphs.length > 0
+        text: card.decorGlyphs
+        x: card.chamferPx + 8 * card.us
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 4 * card.us
+        font.family: card.pickFamily(["Noto Sans Runic"])
+        font.pixelSize: 8 * card.us
+        font.letterSpacing: 2 * card.us
+        color: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.40)
     }
 
     // Registration marks: tiny crosses in the four corners.
@@ -939,7 +987,8 @@ Rectangle {
     // edge that drains left to right, as thick as the style's border plus 2
     // when it casts a shadow. Any other value: the accent traces the rounded
     // border and recedes clockwise from the top.
-    readonly property bool barIndicator: card.st.indicator === "bar" || card.isChamfer
+    readonly property bool inkIndicator: card.st.indicator === "ink"
+    readonly property bool barIndicator: !card.inkIndicator && (card.st.indicator === "bar" || card.isChamfer)
     readonly property real indicatorW: Math.max(1, card.st.borderWidth + (card.st.shadowLevel > 0 ? 2 : 1)) * card.us
     // On a chamfered card the bar stays between the bottom corner cuts.
     readonly property real barLeft: card.isChamfer ? card.chamferPx : 0
@@ -960,7 +1009,7 @@ Rectangle {
     Shape {
         id: inkBloom
         anchors.fill: parent
-        visible: card.countingDown && card.isInk
+        visible: card.countingDown && card.inkIndicator
         preferredRendererType: Shape.CurveRenderer
         readonly property real y0: card.height - card.pad * 0.55
         readonly property real x0: card.pad + 4 * card.us
@@ -980,12 +1029,12 @@ Rectangle {
     Canvas {
         id: timerFrame
         anchors.fill: parent
-        visible: card.countingDown && !card.barIndicator && !card.isInk
+        visible: card.countingDown && !card.barIndicator && !card.inkIndicator
         renderStrategy: Canvas.Cooperative
         onPaint: {
             const ctx = getContext("2d");
             ctx.reset();
-            if (!card.countingDown || card.barIndicator || card.isInk)
+            if (!card.countingDown || card.barIndicator || card.inkIndicator)
                 return;
             const sw = card.indicatorW;
             const o = sw / 2;

@@ -44,3 +44,8 @@ Source files (in `../art-concept/galdr/`): `tokens/tokens.json` (T),
 
 ## Stage 3 decoration
 `decor` "" (none), `secondaryRole` `secondary`, `decorGlyphs` "". Owner feedback: the 4px inner facet hairline made a second border around the text; removed. One chamfered outline plus the accent glow remain.
+
+## Owner change (2026-11-27): line work
+
+`decor` is `brackets ruler runes` and `decorGlyphs` is `ᚷᚨᛚᛞᚱ`, from
+GALDR.md 6.1 "Panel edge details". Replaces the earlier empty values.

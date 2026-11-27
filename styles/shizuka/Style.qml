@@ -6,7 +6,7 @@ QtObject {
     readonly property string id: "shizuka"
     readonly property string name: "Shizuka"
 
-    readonly property int radius: 40
+    readonly property int radius: 8
     readonly property int radiusSmall: 24
     readonly property int borderWidth: 1
     readonly property int shadowLevel: 0
@@ -27,10 +27,10 @@ QtObject {
     readonly property string indicator: "ink"
 
     // Shape and motion character (not colours). See docs/TASKS.md, Style contract.
-    readonly property string shape: "ink"
+    readonly property string shape: "rect"
     readonly property int chamferSize: 0
     readonly property string chamferCorners: "all"
-    readonly property real edgeRoughness: 0.16
+    readonly property real edgeRoughness: 0
     readonly property string motionKind: "settle"
     readonly property real glow: 0
 
