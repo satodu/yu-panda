@@ -50,6 +50,8 @@ yu-panda/
   install.sh           copy parts into the Ryoku overlay, materialize, reload
   docks/<id>/          one folder per dock (Dock.qml, README.md, LICENSE, assets/)
   dev/                 local test helpers: dock-local.sh, fixtures/ (never installed by install.sh)
+  app/                 small standalone picker for style and colours (qs -p app/shell.qml)
+  colorschemes/        one Ryoku colour scheme per concept (install: dev/scheme-local.sh)
   notifications/       restyled card + STYLE.md (the spec and reapply guide)
   services/            service overlays (Notifs.qml)
   docs/                ARCHITECTURE, RYOKU-CONTEXT, DOCKS, ART-CONCEPT, WORKFLOW, ROADMAP
