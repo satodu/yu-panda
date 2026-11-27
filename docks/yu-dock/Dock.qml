@@ -49,6 +49,7 @@ Item {
         style: YuStyle.current
         edge: root.edge
         floating: prefs.floating
+        sideDecor: prefs.decor
         hasMedia: root.musicOn
         tallest: root.screenHeight
         wantedSize: root.wantedSize

@@ -116,7 +116,7 @@ Item {
                 alongX: pill.horizontal
             }
 
-            // ── ink: two washes, a little spatter, one faint glyph ──────
+            // ── ink: two washes, a little spatter ───────────────────────
             Item {
                 id: inkLayer
                 visible: pill.look.has("ink")
@@ -149,19 +149,9 @@ Item {
                         }
                     }
                 }
-                Text {
-                    text: "音"
-                    x: pill.horizontal ? pill.width - (pill.look.pillTail + width) / 2 - pill.look.px(3)
-                        : (pill.width - width) / 2
-                    y: pill.horizontal ? (pill.height - height) / 2
-                        : pill.height - (pill.look.pillTail + height) / 2 - pill.look.px(2)
-                    font.family: pill.look.cjkSerif
-                    font.pixelSize: Math.max(8, Math.round(pill.look.depth * 0.46))
-                    color: pill.look.alpha(pill.look.secondary, 0.30)
-                }
             }
 
-            // ── cut: a few equal dots at the start, the seal at the end ─
+            // ── cut: a few equal dots at the start ──────────────────────
             Grid {
                 id: matrix
                 visible: pill.look.has("halftone")
@@ -185,17 +175,6 @@ Item {
                     }
                 }
             }
-            Hanko {
-                visible: pill.look.has("hanko") && pill.look.glyphs.length > 0
-                look: pill.look
-                side: Math.round(Math.min(pill.look.px(26), pill.look.depth * 0.55))
-                x: Math.round(pill.horizontal ? pill.width - (pill.look.pillTail + side) / 2
-                    : (pill.width - side) / 2)
-                y: Math.round(pill.horizontal ? (pill.height - side) / 2
-                    : pill.height - (pill.look.pillTail + side) / 2)
-                opacity: pill.gate(pill.length - pill.look.pillTail / 2)
-            }
-
             // ── facet: brackets, three runes, a short ruler ─────────────
             Brackets {
                 visible: pill.look.has("brackets")

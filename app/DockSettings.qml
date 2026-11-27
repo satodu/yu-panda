@@ -3,8 +3,9 @@ import Quickshell
 import Quickshell.Io
 
 // The Yu Dock settings: ~/.config/yu-panda/dock.json
-// {"floating": false, "media": false}. The dock watches this file and follows it
-// live. A missing file, missing key or bad JSON mean false.
+// {"floating": false, "media": false, "decor": true}. The dock watches this file
+// and follows it live. A missing file, missing key or bad JSON give those
+// defaults.
 Item {
     id: root
 
@@ -14,6 +15,7 @@ Item {
     // a failed write leaves the switches where they were.
     property bool floating: false
     property bool media: false
+    property bool decor: true
     // Changes waiting for the folder.
     property var pending: ({})
 
@@ -40,6 +42,7 @@ Item {
     function show(data) {
         root.floating = data.floating === true;
         root.media = data.media === true;
+        root.decor = data.decor !== false;
     }
 
     // Keys not being changed are kept, known or not. Each write has a fresh

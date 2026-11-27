@@ -125,7 +125,7 @@ Item {
 
         // The first glyph large at the tail end, the second small at the lead.
         Text {
-            visible: skin.look.glyphs.length > 0
+            visible: skin.look.sideDecor && skin.look.glyphs.length > 0
             text: skin.look.glyphs.charAt(0)
             // held inside the plank's end
             x: skin.horizontal ? skin.width - width - skin.look.px(5) : (skin.width - width) / 2
@@ -135,7 +135,7 @@ Item {
             color: skin.look.alpha(skin.look.secondary, 0.20)
         }
         Text {
-            visible: skin.look.glyphs.length > 1
+            visible: skin.look.sideDecor && skin.look.glyphs.length > 1
             text: skin.look.glyphs.charAt(1)
             x: skin.horizontal ? skin.look.lead * 0.55 - width / 2 : (skin.width - width) / 2
             y: skin.horizontal ? (skin.height - height) / 2 : skin.look.lead * 0.55 - height / 2
@@ -149,7 +149,7 @@ Item {
     // ── dot matrix: equal dots on a regular grid, in the lead end ───────
     Grid {
         id: matrix
-        visible: skin.look.has("halftone")
+        visible: skin.look.sideDecor && skin.look.has("halftone")
         readonly property real step: Math.max(5, skin.look.px(8))
         readonly property real dot: Math.max(1.6, 2.4 * skin.look.k)
         // The lead end, less a margin.
@@ -161,7 +161,7 @@ Item {
         x: Math.round(((skin.horizontal ? skin.look.lead : skin.width) - across * step) / 2)
         y: Math.round(((skin.horizontal ? skin.height : skin.look.lead) - down * step) / 2)
         Repeater {
-            model: skin.look.has("halftone") ? matrix.across * matrix.down : 0
+            model: skin.look.sideDecor && skin.look.has("halftone") ? matrix.across * matrix.down : 0
             delegate: Item {
                 width: matrix.step
                 height: matrix.step
@@ -178,7 +178,7 @@ Item {
 
     // ── hanko: the card's square seal, in the tail end ──────────────────
     Hanko {
-        visible: skin.look.has("hanko") && skin.look.glyphs.length > 0
+        visible: skin.look.sideDecor && skin.look.has("hanko") && skin.look.glyphs.length > 0
         look: skin.look
         side: Math.round(Math.min(skin.look.px(28), skin.thick * 0.6))
         x: Math.round(skin.horizontal ? skin.width - (skin.look.tail + side) / 2 : (skin.width - side) / 2)
@@ -187,7 +187,7 @@ Item {
 
     // ── targeting brackets on the two square corners ────────────────────
     Brackets {
-        visible: skin.look.has("brackets")
+        visible: skin.look.sideDecor && skin.look.has("brackets")
         anchors.fill: parent
         look: skin.look
         inset: Math.max(2, skin.look.px(3))
@@ -199,7 +199,7 @@ Item {
     // ── tick ruler: 14 ticks hanging from the free side, at the tail end ─
     Repeater {
         id: ruler
-        model: skin.look.has("ruler") ? 14 : 0
+        model: skin.look.sideDecor && skin.look.has("ruler") ? 14 : 0
         // Whether the free side's trailing corner is cut: top right on a bottom
         // dock (top right cut) and bottom left on a right dock (bottom left cut).
         readonly property bool cornerCut: !skin.look.diagonal
@@ -221,7 +221,7 @@ Item {
 
     // ── rune tag, in the lead end ───────────────────────────────────────
     Text {
-        visible: skin.look.has("runes") && skin.look.glyphs.length > 0
+        visible: skin.look.sideDecor && skin.look.has("runes") && skin.look.glyphs.length > 0
         text: skin.look.glyphs
         x: skin.horizontal ? Math.round((skin.look.lead - width) / 2 + skin.look.px(3))
             : Math.round((skin.width - width) / 2)

@@ -197,3 +197,11 @@ settle stays under 1.2 s.
 - A magnified icon grows past the plank; only the part on the plank takes clicks.
 - No separator between pinned and running apps, and no drag to reorder.
 - No shuffle or repeat control, and no lyrics, on the card.
+
+## End decorations
+
+`"decor": false` in `~/.config/yu-panda/dock.json` hides the decorations at the
+two ends of the plank (dot matrix, hanko, kanji, rune tag, ruler, brackets) and
+shortens those ends. The ink washes and spatter stay. Default is `true`; the
+picker app has the switch "Decorações laterais". The music pill is not affected:
+it keeps its lead decoration and ends plainly (Galdr keeps its ruler).

@@ -3,8 +3,9 @@ import Quickshell
 import Quickshell.Io
 
 // The dock's own settings: ~/.config/yu-panda/dock.json
-// {"floating": false, "media": false}. Read live. A missing folder or file, bad
-// JSON or any value other than true mean false. The dock only reads it; the Yu
+// {"floating": false, "media": false, "decor": true}. Read live. A missing
+// folder or file or bad JSON give those defaults: "floating" and "media" need
+// true, "decor" is off only when false. The dock only reads it; the Yu
 // Panda app writes it.
 Item {
     id: prefs
@@ -13,6 +14,8 @@ Item {
     property bool floating: false
     // show the now-playing block while something plays
     property bool media: false
+    // the decorations at the two ends of the plank
+    property bool decor: true
 
     function read() {
         let data = null;
@@ -23,6 +26,7 @@ Item {
         }
         prefs.floating = data?.floating === true;
         prefs.media = data?.media === true;
+        prefs.decor = data?.decor !== false;
     }
 
     // A file cannot be watched inside a folder that does not exist. Make it,
@@ -50,6 +54,7 @@ Item {
         onLoadFailed: {
             prefs.floating = false;
             prefs.media = false;
+            prefs.decor = true;
         }
     }
 

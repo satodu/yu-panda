@@ -53,11 +53,16 @@ QtObject {
     // the apps read apart. The ink plank keeps its tighter, softer rhythm.
     readonly property real baseGap: Math.max(2, root.val("gap", 16) * (root.ink ? 0.375 : 0.75))
     readonly property real baseChamfer: root.chamfered ? root.val("chamferSize", 0) : 0
-    // Plank ends: room for the decorations before the first and after the last app.
-    readonly property real baseLead: root.has("runes") ? root.baseChamfer + 50
+    // Plank ends: room for the decorations before the first and after the last
+    // app. With the end decorations off, only the padding (and a chamfer) stays.
+    property bool sideDecor: true
+    readonly property real bareEnd: root.baseChamfer + Math.max(12, root.basePad * 2)
+    readonly property real baseLead: !root.sideDecor ? root.bareEnd
+        : root.has("runes") ? root.baseChamfer + 50
         : root.has("halftone") ? 40
         : root.has("ink") ? 32 : root.basePad * 2
-    readonly property real baseTail: root.has("hanko") ? 40
+    readonly property real baseTail: !root.sideDecor ? root.bareEnd
+        : root.has("hanko") ? 40
         : root.has("ruler") ? root.baseChamfer + 22
         : root.has("ink") ? 42 : root.basePad * 2
 
@@ -67,9 +72,10 @@ QtObject {
     // least, then the plank moves over, and only then do the icons shrink.
     readonly property real basePillGap: 14
     readonly property real basePillLead: root.has("halftone") ? 28 : root.has("runes") ? 26 : 22
-    readonly property real basePillTail: root.has("hanko") ? 40
-        : root.has("ruler") ? root.baseChamfer + 16
-        : root.has("ink") ? 40 : root.basePad * 2
+    // The pill ends plainly after the buttons; only the chamfered one keeps
+    // room for its ruler.
+    readonly property real basePillTail: root.has("ruler") ? root.baseChamfer + 16
+        : Math.max(16, root.basePad * 2)
     readonly property real basePillBreak: 12
     // a little shorter on a side edge
     readonly property real basePillTextMax: root.horizontal ? 168 : 128

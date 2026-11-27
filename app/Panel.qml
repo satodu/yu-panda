@@ -207,6 +207,30 @@ Item {
             font.pixelSize: Tokens.fSmall
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.s3
+            spacing: Tokens.s3
+
+            Label { text: "Decorações laterais" }
+
+            Ui.Sw {
+                on: dockSettings.decor
+                onToggled: value => {
+                    root.report(true, "");
+                    dockSettings.set("decor", value);
+                }
+            }
+        }
+
+        Label {
+            text: dockSettings.decor
+                  ? "Ligado: a Yu Dock mostra as decorações do estilo nas pontas."
+                  : "Desligado: a Yu Dock fica limpa nas pontas."
+            color: Tokens.inkDim
+            font.pixelSize: Tokens.fSmall
+        }
+
         // Status line. Keeps its height when empty so the window does not jump.
         Label {
             Layout.minimumHeight: 3 * Tokens.fSmall + Tokens.s3
