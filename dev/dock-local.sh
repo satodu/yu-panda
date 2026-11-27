@@ -26,6 +26,22 @@ for f in "$src"/*; do
   cp -r "$f" "$store/docks/$id/"
 done
 
+# A dock may only import inside its own folder. One that imports "styles" gets a
+# fresh copy of the repo's styles/ in the packaged folder, so styles/ stays the
+# only source. The copy is never committed here.
+if grep -qsE '^import "styles"' "$src"/*.qml; then
+  out="$store/docks/$id/styles"
+  rm -rf "$out"
+  mkdir -p "$out"
+  cp "$here/styles/YuStyle.qml" "$here/styles/StyleLoader.qml" "$here/styles/qmldir" "$out/"
+  for style in "$here"/styles/*/Style.qml; do
+    name="$(basename "$(dirname "$style")")"
+    mkdir -p "$out/$name"
+    cp "$style" "$out/$name/"
+  done
+  echo "copied styles/ into docks/$id/styles/"
+fi
+
 # Add the registry entry if missing, otherwise bump the patch version so the
 # store offers the change as an update.
 python3 - "$store/docks/registry.json" "$id" <<'PY'

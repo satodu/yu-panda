@@ -126,6 +126,29 @@ published. It then showed up in Edit desktop -> Dock (confirmed by the owner). T
 creates `ryostore-base` on demand; remove it when not testing so the store
 tracks the real catalogue again.
 
+## yu-dock
+
+`docks/yu-dock/` is one dock with three looks. It reads the active style
+(`~/.config/yu-panda/style.json`) and changes live. It may be split into one
+dock per style later. Details are in `docks/yu-dock/README.md`.
+
+- A dock may not import outside its folder, so `Dock.qml` does `import "styles"`
+  and `dev/dock-local.sh` copies `styles/` (`YuStyle.qml`, `StyleLoader.qml`,
+  `qmldir`, `*/Style.qml`) into `<checkout>/docks/<id>/styles/` for any dock
+  with that import line. `styles/` in this repo stays the only source. Never
+  commit the copy.
+- Because of this the repo folder does not load by itself. Test the packaged
+  copy.
+- A change in `styles/` reaches the installed dock only after the script runs
+  again.
+- It needs `Quickshell.Io` (`FileView`, and a `Process` that runs `mkdir -p`)
+  through `YuStyle`. That module is not on the allowed import list above. The
+  ryostore security screen reported nothing for the packed dock (checked
+  2026-11-27 on a scratch copy), but check this before any publication.
+- The local registry entry that the script creates is enough for packing. It
+  fails `tests/validate-store.py` (no https `upstream`, no preview image), which
+  matters only for publication.
+
 ## Checklist before calling a dock done
 
 - Works on all four edges and at icon sizes 32 to 64.
