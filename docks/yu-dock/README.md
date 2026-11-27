@@ -57,31 +57,67 @@ Turn on **Mostrar música** in the Yu Panda app. It writes `"media": true` into
 the same `~/.config/yu-panda/dock.json`; the other keys are kept. The default is
 off, and anything other than `true` means off.
 
-While something plays, a block follows the last app (at the bottom end on a side
-edge): cover, title, artist, play/pause and next. A side edge has no room for
-text, so it stacks the cover over the two buttons. With nothing playing the block
-is gone.
+While something plays, a **music pill** stands beside the dock: its own surface,
+the same thickness as the plank, in the same style, with a clear gap between
+them (14 px at icon size 44, never under 8). It sits to the right of the dock on
+the top and bottom edges and below it on the side edges. It carries the cover,
+title, artist, previous, play/pause and next. On a side edge the title and artist
+run down the pill and the buttons are stacked. With nothing playing the pill is
+gone. The plank keeps its own length.
+
+- The pill follows the dock: flush or floating, auto-hide and reveal, full
+  screen, and the Stage Editor. Only the plank and the pill take clicks; the gap
+  between them is click-through. With auto-hide on, each has its own strip at
+  the screen edge.
+- While music is on, the dock waits about a third of a second before hiding, so
+  the pointer can cross the gap.
+- The pill never magnifies.
+
+### Fitting the edge
+
+The plank stays centred and the pill sits after it. When the edge is too short:
+
+1. The title area narrows (168 down to 96 px at icon size 44; 128 down to 96 on
+   a side edge) and long titles end in an ellipsis.
+2. The plank then moves towards the start of the edge (left, or up), only as far
+   as the pill needs. It glides back when the music stops.
+3. Only when plank and pill cannot fit together do the icons shrink.
+
+On a side edge step 2 is common: a 1080 px high screen has little room under a
+centred dock.
+
+### The music card
+
+Rest the pointer on the pill and the dock's own card opens beside it (not
+Ryoku's music card). It shows a large cover, title (up to two lines), artist,
+album, the player's name, progress with elapsed and total time, previous,
+play/pause and next. Click or drag the progress to seek, when the player allows
+it. A live radio stream shows **LIVE** instead of progress; an unknown length
+shows `--:--`.
+
+The card opens after a short moment, stays while the pointer is on the pill, the
+card or the strip between them, and closes about 0.3 s after the pointer leaves.
+It keeps a hidden dock revealed while open. It is held on screen on all four
+edges and shrinks on a screen too low for it. It does not open in the Stage
+Editor.
 
 | | Oriental Brutalismo | Galdr | Shizuka |
 | --- | --- | --- | --- |
-| Cover | square | cut at the top right and bottom left | round ink blot |
-| Text | capital title, katakana line | runes, progress ticks | light type |
-| New track | straight wipe | 45-degree facet reveal and light bar | slow settle |
-| No cover | 音 | a rune | 音 |
+| Pill | straight, a few equal dots, hanko | cut crystal, brackets, runes, short ruler | radius 20, ink washes, spatter, faint kanji |
+| Pill comes and goes | straight wipe | 45-degree facet reveal, light bar on entry | slow fade and rise |
+| Card cover | square | cut corners with brackets | ink blot over a paler blot |
+| Card marks | katakana, dots, hanko | rune column, tick ruler, accent filet | ink drop, washes, spatter, faint kanji |
+| Card progress | equal dots, straight playhead | tick marks, cut gem | brush stroke with a drop head |
+| Card opens | dry straight wipe from the pill | facet reveal, one light bar | slow settle out of the pill |
+| Title | capitals, left | own case, centred | light, centred |
 
-- Hovering the block opens Ryoku's own music card, as Ryoku's dock chip does.
-  The block releases it when the pointer leaves and when the block or the dock
-  goes away. It does not open it inside the Stage Editor.
-- **Next** is dimmed and inert when the player cannot skip.
-- Long titles end in an ellipsis. With no artist the line is left out.
-- The block is part of the plank: it follows auto-hide, floating, the input mask
-  and the entrance. It never magnifies.
-- With many apps the title narrows first (112 down to 76 at icon size 44), then
-  the icons shrink. Very small docks drop the accent line, the ticks and the
-  artist.
-- It uses the shell's `Media`, `Music` and `MusicPreview` services only. Galdr
-  asks `Music` for the playback clock while its ticks are on screen.
+- A button the player cannot use is dimmed and inert.
+- With no artist or album the line is left out. With no cover a single character
+  stands in.
 - Only local cover files are shown, which is what `Music.coverFor` returns.
+- The dock uses the shell's `Media` and `Music` services only. It asks `Music`
+  for the playback clock while the card is open, and for Galdr's pill ticks.
+- Reduced motion removes every animation; the open and close delays remain.
 
 ## The three looks
 
@@ -93,10 +129,10 @@ is gone.
 | Open-app marks | one katakana per window | one rune per window | a single ink drop |
 | Hover | flat block rising from the edge | chamfered facet and a light bar | pale wash |
 | Entrance | straight wipe | 45-degree facet reveal, then a light bar | slow fade and rise |
-| Name tag | wipes in, hard offset shadow | facet reveal, accent filet | drifts in slowly |
+| Name tag | accent slab, bold name, straight wipe | rune, bracket, accent filet, facet reveal | ink drop, pale wash, a brush line that draws itself, slow drift |
 
-No style draws a border around the plank, the icons or the tag, and the plank
-casts no shadow. The only rim is the one printed on the hanko seal.
+No style draws a border around the plank, pill, card, icons or tag, and none of
+them casts a shadow. The only rim is the one printed on the hanko seal.
 
 ## What it does
 
@@ -127,8 +163,9 @@ dock scales them as follows, then scales everything with the icon size.
 | Thickness | padding + icon + strip | 62 | 62 | 63 |
 | Floating gap | fixed, at least 4 | 8 | 8 | 8 |
 
-With the now-playing block on, Galdr's end grows to hold the whole tick ruler,
-and Shizuka's end on a side edge grows to hold the large glyph.
+The pill is as thick as the plank. The card is drawn at 288 x 448 and scaled with
+the icon size, between 0.9 and 1.2, less on a low screen. Its corner radius is the
+style's `radius`; Galdr cuts it 28 px.
 
 Radius is capped at 45% of the thickness and the chamfer at 35%. `motionScale`
 multiplies each base duration and every result is capped, so Shizuka's slow
@@ -138,14 +175,19 @@ settle stays under 1.2 s.
 
 | File | Role |
 | --- | --- |
-| `Dock.qml` | host contract, window, input mask, hide and reveal |
+| `Dock.qml` | host contract, window, input mask, hide and reveal, pill and card placement |
 | `Look.qml` | sizes, colours, type and motion taken from the style |
 | `Prefs.qml` | reads `dock.json` live |
-| `NowPlaying.qml` | the optional now-playing block |
 | `Plank.qml` | app row and entrance |
-| `PlankSkin.qml` | body, shadow and decoration |
+| `PlankSkin.qml` | the plank's body and decoration |
 | `Tile.qml` | one app: icon, hover, indicator, open-app marks, clicks |
 | `NameTag.qml` | the hover tag |
+| `Track.qml` | the song as shown, from `Media` and `Music` |
+| `NowPlaying.qml` | the music pill |
+| `MusicCard.qml` | the card that opens over the pill |
+| `Cover.qml`, `MediaButton.qml`, `SeekBar.qml` | sleeve, transport button, progress |
+| `Slab.qml`, `Hanko.qml`, `Brackets.qml`, `LightBar.qml` | shared style pieces |
+| `Entrance.qml` | how pill and card come and go |
 | `lib/shapes.js` | polygon clipping and ink shapes |
 
 ## Limitations
@@ -154,3 +196,4 @@ settle stays under 1.2 s.
 - The input mask is rectangular, so the cut and rounded corners also take clicks.
 - A magnified icon grows past the plank; only the part on the plank takes clicks.
 - No separator between pinned and running apps, and no drag to reorder.
+- No shuffle or repeat control, and no lyrics, on the card.

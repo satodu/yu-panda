@@ -3,392 +3,381 @@ import QtQuick.Shapes
 import shell.services
 import "lib/shapes.js" as Shapes
 
-// The optional now-playing block at the end of the plank: cover, title, artist,
-// play/pause and next, in the style's voice. A side edge is too narrow for text,
-// so it stacks the cover over the two buttons. Hovering it opens Ryoku's music
-// card through MusicPreview, as Ryoku's own dock chip does.
+// The music pill: a second, smaller plank beside the dock, as thick as the dock
+// and in the same style language. Cover, title, artist and the three transport
+// buttons; on a side edge the words run down the pill. It comes and goes with the
+// style's own motion. Nothing here magnifies.
 Item {
-    id: np
+    id: pill
 
     required property var look
     required property string edge
-    // Whether the dock is on screen for real: false when hidden, off, or framed
-    // by the Stage Editor. The music card and the playback clock follow it.
+    required property var track
+    // Room for the words along the pill, chosen by the dock to fit the edge.
+    property real textLength: pill.look.pillTextMax
+    // Whether music is on: false sends the pill away.
+    property bool on: false
+    // Whether it is on screen for real: false when hidden, off, or framed by the
+    // Stage Editor. The playback clock follows it.
     property bool live: true
 
-    readonly property bool horizontal: np.look.horizontal
-    readonly property var player: Media.player
-    readonly property string title: Music.title
-    readonly property string artist: Music.artist
-    // file:// or empty, never a web address
-    readonly property string artUrl: Music.coverFor(np.player)
+    readonly property bool horizontal: pill.look.horizontal
+    readonly property real length: pill.look.pillFixed + pill.textLength
+    readonly property bool hovered: pointer.hovered
+    readonly property real reveal: way.reveal
 
-    // ink styles draw blots, chamfered ones cut crystals, the rest squares
-    readonly property bool runes: np.look.has("runes")
+    readonly property bool runes: pill.look.has("runes")
+    readonly property real side: pill.look.iconSize
+    // Where the content starts across the pill: in line with the app icons.
+    readonly property real crossAt: pill.edge === "top" || pill.edge === "left" ? pill.look.band : pill.look.pad
+    readonly property real wordsAt: pill.look.pillLead + pill.side + pill.look.pillBreak
+    readonly property real buttonsAt: pill.wordsAt + pill.textLength + pill.look.pillBreak
 
-    // Where the content starts across the plank: in line with the app icons.
-    readonly property real crossAt: np.edge === "top" || np.edge === "left" ? np.look.band : np.look.pad
-    readonly property real side: np.look.iconSize
-    readonly property real buttonSide: np.horizontal ? Math.max(10, np.look.px(22))
-        : Math.max(10, Math.floor((np.look.iconSize - np.look.mediaSpacing) / 2))
+    width: pill.horizontal ? pill.length : pill.look.depth
+    height: pill.horizontal ? pill.look.depth : pill.length
+    visible: way.reveal > 0
 
-    // ── the style's transition, on a new track ──────────────────────────
-    property real reveal: 1
-    property real sweep: 1
-    function play() {
-        entrance.stop();
-        light.stop();
-        np.sweep = 1;
-        if (np.look.appearMs <= 0) {
-            np.reveal = 1;
-            return;
-        }
-        np.reveal = 0;
-        entrance.start();
-        if (np.look.facet)
-            light.start();
+    function playReveal() { way.replay(); }
+
+    Entrance {
+        id: way
+        look: pill.look
+        on: pill.on
+        inMs: pill.look.appearMs
+        outMs: pill.look.pillOutMs
     }
+
+    HoverHandler {
+        id: pointer
+        enabled: pill.on
+    }
+
+    // ── a new track: the words and the sleeve come in again ─────────────
+    property real change: 1
     NumberAnimation {
-        id: entrance
-        target: np
-        property: "reveal"
+        id: turn
+        target: pill
+        property: "change"
         from: 0
         to: 1
-        duration: np.look.appearMs
-        easing.type: np.look.appearCurve
+        duration: pill.look.appearMs
+        easing.type: pill.look.appearCurve
     }
-    SequentialAnimation {
-        id: light
-        PauseAnimation { duration: Math.round(np.look.appearMs * 0.6) }
-        NumberAnimation {
-            target: np
-            property: "sweep"
-            from: 0
-            to: 1
-            duration: Math.max(1, np.look.sweepMs)
-            easing.type: Easing.InOutCubic
-        }
-    }
-    onTitleChanged: np.play()
-
-    // ── the music card ──────────────────────────────────────────────────
-    // Only the block that opened it may close it: the state is shared by every
-    // monitor and by Ryoku's own dock.
-    property bool holding: false
-    function syncPreview() {
-        // read the handler itself: this runs from its change signal
-        if (hover.hovered && np.live && Media.present) {
-            const c = np.mapToGlobal(np.width / 2, np.height / 2);
-            MusicPreview.gx = c.x;
-            MusicPreview.gy = c.y;
-            MusicPreview.edge = np.edge;
-            MusicPreview.margin = np.look.extent + 14;
-            MusicPreview.hovered = true;
-            np.holding = true;
-        } else {
-            np.release();
-        }
-    }
-    function release() {
-        if (!np.holding)
-            return;
-        np.holding = false;
-        MusicPreview.hovered = false;
-    }
-    onLiveChanged: np.syncPreview()
-    onEdgeChanged: np.syncPreview()
-    HoverHandler {
-        id: hover
-        onHoveredChanged: np.syncPreview()
+    readonly property string title: pill.track.title
+    onTitleChanged: {
+        turn.stop();
+        pill.change = 1;
+        if (pill.look.appearMs > 0 && way.reveal >= 1)
+            turn.start();
     }
 
     // ── the playback clock, only while the tick marks show ──────────────
-    readonly property bool showTicks: np.runes && np.look.mediaText > 0 && np.side >= 30
-    readonly property bool wantsClock: np.live && np.showTicks
-    onWantsClockChanged: Music.hold(np, np.wantsClock)
+    readonly property bool showTicks: pill.runes && pill.side >= 30 && !Media.radio && Music.duration > 0
+    readonly property bool wantsClock: pill.live && pill.on && pill.showTicks
+    onWantsClockChanged: Music.hold(pill, pill.wantsClock)
+    Component.onCompleted: Music.hold(pill, pill.wantsClock)
+    Component.onDestruction: Music.hold(pill, false)
 
-    Component.onCompleted: {
-        Music.hold(np, np.wantsClock);
-        np.play();
-    }
-    Component.onDestruction: {
-        np.release();
-        Music.hold(np, false);
-    }
-
-    // The outline of a w x h piece in this style, `shown` of it uncovered.
-    function outline(w, h, cut, shown, seed) {
-        if (np.look.ink)
-            return Shapes.blob(w / 2, h / 2, w / 2.16, h / 2.16, seed, 0.9, 0.18);
-        const all = Shapes.chamfer(w, h, np.look.chamfered ? cut : 0, np.look.diagonal);
-        return Shapes.path(shown >= 1 || !np.look.facet ? all
-            : Shapes.wiped(all, true, w, h, shown * (w + h)));
+    // facet: a part shows once the 45-degree front has passed it
+    function gate(along) {
+        if (!pill.look.facet || way.reveal >= 1)
+            return 1;
+        const front = way.reveal * (pill.length + pill.look.depth);
+        return Math.max(0, Math.min(1, (front - along - pill.look.depth / 2) / pill.look.px(30) + 0.5));
     }
 
-    // A play, pause or next sign drawn into an s x s box.
-    function sign(name, s) {
-        const f = v => (v * s).toFixed(2);
-        const poly = pts => "M " + pts.map(p => f(p[0]) + " " + f(p[1])).join(" L ") + " Z ";
-        if (name === "pause")
-            return poly([[0.18, 0.12], [0.40, 0.12], [0.40, 0.88], [0.18, 0.88]])
-                + poly([[0.60, 0.12], [0.82, 0.12], [0.82, 0.88], [0.60, 0.88]]);
-        if (name === "next")
-            return poly([[0.12, 0.14], [0.66, 0.50], [0.12, 0.86]])
-                + poly([[0.70, 0.14], [0.88, 0.14], [0.88, 0.86], [0.70, 0.86]]);
-        return poly([[0.22, 0.10], [0.88, 0.50], [0.22, 0.90]]);
-    }
-
-    component Button: Item {
-        id: button
-        property string glyph: "play"
-        property bool main: false
-        property bool usable: true
-        signal act()
-
-        width: np.buttonSide
-        height: np.buttonSide
-        opacity: button.usable ? 1 : 0.35
-
-        // the flat plate of the main button in the cut style
-        readonly property bool solid: button.main && np.look.cut
-
-        Shape {
-            anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                fillColor: button.solid ? np.look.alpha(np.look.accent, over.hovered ? 0.82 : 1)
-                    : np.look.alpha(np.look.accent, over.hovered ? 0.30 : button.main ? 0.18 : 0)
-                strokeColor: "transparent"
-                PathSvg { path: np.outline(button.width, button.height, np.look.px(6), 1, button.main ? 5 : 9) }
-            }
-        }
-        Shape {
-            anchors.centerIn: parent
-            width: Math.round(button.width * 0.46)
-            height: width
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                fillColor: button.solid ? np.look.surface : button.main ? np.look.accent : np.look.text
-                strokeColor: "transparent"
-                PathSvg { path: np.sign(button.glyph, Math.round(button.width * 0.46)) }
-            }
-        }
-        HoverHandler {
-            id: over
-            enabled: button.usable
-            cursorShape: Qt.PointingHandCursor
-        }
-        TapHandler {
-            enabled: button.usable
-            onTapped: button.act()
-        }
-    }
-
-    // Everything but the buttons takes part in the track transition.
+    // "cut": a straight edge unrolls the pill from the end beside the dock
     Item {
-        id: sheet
-        anchors.fill: parent
-        // "settle": rises slowly while it fades in
-        opacity: np.look.settle ? np.reveal : 1
-        transform: Translate { y: np.look.settle ? (1 - np.reveal) * np.look.px(8) : 0 }
+        id: wipe
+        readonly property bool running: pill.look.cut && way.reveal < 1
+        clip: wipe.running
+        width: wipe.running && pill.horizontal ? Math.round(pill.width * way.reveal) : pill.width
+        height: wipe.running && !pill.horizontal ? Math.round(pill.height * way.reveal) : pill.height
 
-        // ── cover ───────────────────────────────────────────────────────
-        // "cut": a straight edge uncovers it from the left
         Item {
-            id: sleeve
-            x: np.horizontal ? np.look.mediaLead : np.crossAt
-            y: np.horizontal ? np.crossAt : np.look.mediaLead
-            width: np.look.cut ? Math.round(np.side * np.reveal) : np.side
-            height: np.side
-            clip: np.look.cut && np.reveal < 1
+            id: body
+            width: pill.width
+            height: pill.height
 
+            // "settle": rises from the edge while it fades in
+            readonly property real sink: pill.look.settle ? (1 - way.reveal) * pill.look.px(18) : 0
+            opacity: pill.look.settle ? way.reveal : 1
+            transform: Translate {
+                x: pill.edge === "left" ? -body.sink : pill.edge === "right" ? body.sink : 0
+                y: pill.edge === "top" ? -body.sink : pill.edge === "bottom" ? body.sink : 0
+            }
+
+            Slab {
+                anchors.fill: parent
+                look: pill.look
+                edge: pill.edge
+                floating: pill.look.floating
+                reveal: pill.look.facet ? way.reveal : 1
+                alongX: pill.horizontal
+            }
+
+            // ── ink: two washes, a little spatter, one faint glyph ──────
             Item {
-                width: np.side
-                height: np.side
-
-                // the picture, drawn only as the fill of the outline below
-                Item {
-                    id: picture
-                    anchors.fill: parent
-                    visible: false
-                    layer.enabled: art.status === Image.Ready
-                    layer.smooth: true
-                    clip: true
-                    Image {
-                        id: art
-                        anchors.fill: parent
-                        source: np.artUrl
-                        fillMode: Image.PreserveAspectCrop
-                        sourceSize.width: Math.round(np.side * 2)
-                        sourceSize.height: Math.round(np.side * 2)
-                        asynchronous: true
-                        smooth: true
-                    }
+                id: inkLayer
+                visible: pill.look.has("ink")
+                anchors.fill: parent
+                function wash(along, across, ra, rc, salt) {
+                    const a = pill.length * along, c = pill.look.depth * across;
+                    const rl = pill.length * ra, rt = pill.look.depth * rc;
+                    return pill.horizontal ? Shapes.blob(a, c, rl, rt, salt, 0.72, 0.34)
+                        : Shapes.blob(c, a, rt, rl, salt, 0.72, 0.34);
                 }
-
                 Shape {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        fillColor: np.look.alpha(np.look.ink ? np.look.secondary : np.look.accent, 0.20)
-                        fillItem: art.status === Image.Ready ? picture : null
+                        fillColor: pill.look.alpha(pill.look.secondary, 0.13)
                         strokeColor: "transparent"
-                        PathSvg { path: np.outline(np.side, np.side, np.look.px(10), np.reveal, 41) }
+                        PathSvg { path: pill.look.has("ink") ? inkLayer.wash(0.20, 0.46, 0.17, 0.40, 61) : "M 0 0" }
                     }
-                    // spatter beside the ink blot
                     ShapePath {
-                        fillColor: np.look.alpha(np.look.accent, 0.40)
+                        fillColor: pill.look.alpha(pill.look.secondary, 0.09)
+                        strokeColor: "transparent"
+                        PathSvg { path: pill.look.has("ink") ? inkLayer.wash(0.80, 0.56, 0.14, 0.34, 83) : "M 0 0" }
+                    }
+                    ShapePath {
+                        fillColor: pill.look.alpha(pill.look.accent, 0.28)
                         strokeColor: "transparent"
                         PathSvg {
-                            path: np.look.ink ? Shapes.blob(np.side * 0.93, np.side * 0.12, np.look.k * 2.4,
-                                    np.look.k * 2.2, 3, 0.7, 0.4) + " " + Shapes.blob(np.side * 0.06,
-                                    np.side * 0.90, np.look.k * 1.6, np.look.k * 1.5, 8, 0.7, 0.4) : "M 0 0"
+                            path: pill.look.has("ink") ? Shapes.speckles(pill.width, pill.height, 6, 97,
+                                pill.look.px(7), pill.look.k * 0.9) : "M 0 0"
                         }
                     }
                 }
-
-                // Qt's software renderer ignores image fills: show it square.
-                Image {
-                    visible: GraphicsInfo.api === GraphicsInfo.Software
-                    anchors.fill: parent
-                    source: visible ? np.artUrl : ""
-                    fillMode: Image.PreserveAspectCrop
-                    sourceSize: art.sourceSize
-                    asynchronous: true
-                    clip: true
-                }
-
-                // no cover: a single character stands in for it
                 Text {
-                    visible: art.status !== Image.Ready
-                    anchors.centerIn: parent
-                    text: np.runes ? "ᛋ" : "音"
-                    font.family: np.runes ? np.look.runeFamily : np.look.ink ? np.look.cjkSerif : np.look.cjkSans
-                    font.pixelSize: Math.max(8, Math.round(np.side * 0.46))
-                    font.weight: np.look.cut ? Font.Bold : Font.Normal
-                    color: np.look.cut ? np.look.accent : np.look.alpha(np.look.text, 0.70)
-                    opacity: np.look.facet ? np.reveal : 1
+                    text: "音"
+                    x: pill.horizontal ? pill.width - (pill.look.pillTail + width) / 2 - pill.look.px(3)
+                        : (pill.width - width) / 2
+                    y: pill.horizontal ? (pill.height - height) / 2
+                        : pill.height - (pill.look.pillTail + height) / 2 - pill.look.px(2)
+                    font.family: pill.look.cjkSerif
+                    font.pixelSize: Math.max(8, Math.round(pill.look.depth * 0.46))
+                    color: pill.look.alpha(pill.look.secondary, 0.30)
                 }
             }
-        }
 
-        // ── title and artist, on a horizontal dock only ─────────────────
-        Item {
-            id: words
-            visible: np.look.mediaText > 0
-            x: np.look.mediaLead + np.side + np.look.mediaSpacing * 2
-            y: np.crossAt
-            width: np.look.cut ? Math.round(np.look.mediaText * np.reveal) : np.look.mediaText
-            height: np.side
-            clip: true
-            opacity: np.look.facet ? np.reveal : 1
+            // ── cut: a few equal dots at the start, the seal at the end ─
+            Grid {
+                id: matrix
+                visible: pill.look.has("halftone")
+                readonly property real step: Math.max(5, pill.look.px(7))
+                columns: pill.horizontal ? 2 : 5
+                x: Math.round(((pill.horizontal ? pill.look.pillLead : pill.width) - columns * step) / 2)
+                y: Math.round(((pill.horizontal ? pill.height : pill.look.pillLead)
+                    - (pill.horizontal ? 5 : 2) * step) / 2)
+                Repeater {
+                    model: pill.look.has("halftone") ? 10 : 0
+                    delegate: Item {
+                        width: matrix.step
+                        height: matrix.step
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: Math.max(1.6, 2.4 * pill.look.k)
+                            height: width
+                            radius: width / 2
+                            color: pill.look.alpha(pill.look.secondary, 0.38)
+                        }
+                    }
+                }
+            }
+            Hanko {
+                visible: pill.look.has("hanko") && pill.look.glyphs.length > 0
+                look: pill.look
+                side: Math.round(Math.min(pill.look.px(26), pill.look.depth * 0.55))
+                x: Math.round(pill.horizontal ? pill.width - (pill.look.pillTail + side) / 2
+                    : (pill.width - side) / 2)
+                y: Math.round(pill.horizontal ? (pill.height - side) / 2
+                    : pill.height - (pill.look.pillTail + side) / 2)
+                opacity: pill.gate(pill.length - pill.look.pillTail / 2)
+            }
 
-            Column {
-                anchors.verticalCenter: parent.verticalCenter
-                width: np.look.mediaText
+            // ── facet: brackets, three runes, a short ruler ─────────────
+            Brackets {
+                visible: pill.look.has("brackets")
+                anchors.fill: parent
+                look: pill.look
+                inset: Math.max(2, pill.look.px(3))
+                arm: pill.look.px(8)
+                startOpacity: pill.gate(0)
+                endOpacity: pill.gate(pill.length)
+            }
+            Grid {
+                visible: pill.runes
+                columns: pill.horizontal ? 1 : 3
+                spacing: pill.horizontal ? 0 : pill.look.px(2)
+                x: Math.round(((pill.horizontal ? pill.look.pillLead : pill.width) - width) / 2
+                    + (pill.horizontal ? pill.look.px(2) : 0))
+                y: Math.round(((pill.horizontal ? pill.height : pill.look.pillLead) - height) / 2
+                    + (pill.horizontal ? 0 : pill.look.px(2)))
+                opacity: pill.gate(0)
+                Repeater {
+                    model: pill.runes ? Math.min(3, pill.look.glyphs.length) : 0
+                    delegate: Text {
+                        required property int index
+                        text: pill.look.glyphs.charAt(index)
+                        font.family: pill.look.runeFamily
+                        font.pixelSize: Math.max(6, pill.look.px(9))
+                        color: pill.look.alpha(pill.look.accent, 0.60)
+                    }
+                }
+            }
+            Repeater {
+                model: pill.look.has("ruler") ? 4 : 0
+                delegate: Rectangle {
+                    required property int index
+                    // clear of the cut when it takes the free side's last corner
+                    readonly property bool cornerCut: !pill.look.diagonal
+                        || pill.edge === "bottom" || pill.edge === "right"
+                    readonly property real along: pill.length
+                        - (cornerCut ? pill.look.chamfer + pill.look.px(2) : pill.look.px(12))
+                        - (3 - index) * pill.look.px(4)
+                    readonly property real reach: Math.max(2, pill.look.px(index % 3 === 0 ? 6 : 3))
+                    readonly property real line: Math.max(1, Math.round(pill.look.k))
+                    width: pill.horizontal ? line : reach
+                    height: pill.horizontal ? reach : line
+                    x: pill.horizontal ? along : pill.edge === "left" ? pill.width - width : 0
+                    y: !pill.horizontal ? along : pill.edge === "top" ? pill.height - height : 0
+                    color: pill.look.alpha(pill.look.accent, 0.50)
+                    opacity: pill.gate(pill.length)
+                }
+            }
 
-                // a small line in the style's script: music in katakana, or runes
-                Text {
-                    visible: (np.look.cut || np.runes) && np.side >= 36
-                    text: np.runes ? "ᛋᛟᛝ" : "オンガク"
-                    font.family: np.runes ? np.look.runeFamily : np.look.cjkSans
-                    font.pixelSize: Math.max(7, np.look.px(8))
-                    font.letterSpacing: 2 * np.look.k
-                    font.weight: Font.Bold
-                    color: np.look.accent
-                }
-                Text {
-                    width: parent.width
-                    // capitals in the cut style, the title's own case elsewhere
-                    text: np.look.cut ? np.look.label(np.title) : np.title
-                    textFormat: Text.PlainText
-                    maximumLineCount: 1
-                    elide: Text.ElideRight
-                    color: np.look.text
-                    font.family: np.look.family
-                    font.pixelSize: Math.max(9, np.look.px(np.look.settle ? 12 : 11))
-                    font.weight: np.look.cut ? Font.Bold : np.look.settle ? np.look.fontWeight : Font.DemiBold
-                    font.letterSpacing: np.look.letterSpacing * 0.3 * np.look.k
-                }
-                Text {
-                    visible: np.artist.length > 0 && np.side >= 26
-                    width: parent.width
-                    text: np.artist
-                    textFormat: Text.PlainText
-                    maximumLineCount: 1
-                    elide: Text.ElideRight
-                    color: np.look.alpha(np.look.text, 0.72)
-                    font.family: np.look.family
-                    font.pixelSize: Math.max(8, np.look.px(10))
-                    font.weight: np.look.settle ? Font.Light : Font.Normal
-                    font.letterSpacing: np.look.settle ? np.look.k : 0
-                }
-                // progress as ticks, lit up to where the track is
-                Row {
-                    id: ticks
-                    visible: np.showTicks
-                    readonly property int count: Math.max(6, Math.floor(np.look.mediaText / Math.max(4, np.look.px(6))))
-                    readonly property int lit: Music.duration > 0
-                        ? Math.round(count * Math.max(0, Math.min(1, Music.position / Music.duration))) : 0
-                    topPadding: np.look.px(2)
-                    spacing: Math.max(4, np.look.px(6)) - Math.max(1, Math.round(np.look.k))
-                    Repeater {
-                        model: ticks.visible ? ticks.count : 0
-                        delegate: Item {
-                            required property int index
-                            width: Math.max(1, Math.round(np.look.k))
-                            height: Math.max(3, np.look.px(5))
-                            Rectangle {
-                                anchors.bottom: parent.bottom
-                                width: parent.width
-                                height: parent.index % 4 === 0 ? parent.height : Math.round(parent.height * 0.6)
-                                color: parent.index < ticks.lit ? np.look.accent : np.look.alpha(np.look.text, 0.28)
+            // ── cover ───────────────────────────────────────────────────
+            Cover {
+                look: pill.look
+                url: pill.track.art
+                side: pill.side
+                cut: pill.look.px(11)
+                x: pill.horizontal ? pill.look.pillLead : pill.crossAt
+                y: pill.horizontal ? pill.crossAt : pill.look.pillLead
+                opacity: pill.gate(pill.look.pillLead + pill.side / 2)
+                    * (pill.look.cut ? 1 : pill.change)
+            }
+
+            // ── title and artist, turned to run down a side edge ────────
+            Item {
+                id: words
+                x: pill.horizontal ? pill.wordsAt : pill.crossAt
+                y: pill.horizontal ? pill.crossAt : pill.wordsAt
+                width: pill.horizontal ? pill.textLength : pill.side
+                height: pill.horizontal ? pill.side : pill.textLength
+                clip: true
+                opacity: pill.gate(pill.wordsAt + pill.textLength / 2) * (pill.look.cut ? 1 : pill.change)
+                // "settle": a new title rises into place
+                transform: Translate { y: pill.look.settle ? (1 - pill.change) * pill.look.px(7) : 0 }
+
+                Column {
+                    anchors.centerIn: parent
+                    width: pill.textLength
+                    rotation: pill.horizontal ? 0 : 90
+                    spacing: pill.look.px(1)
+
+                    Text {
+                        // "cut": a new title is uncovered from its start
+                        width: pill.look.cut ? Math.min(parent.width, Math.ceil(implicitWidth)) * pill.change
+                            : parent.width
+                        text: pill.look.cut ? pill.look.label(pill.track.title) : pill.track.title
+                        textFormat: Text.PlainText
+                        maximumLineCount: 1
+                        elide: pill.change < 1 && pill.look.cut ? Text.ElideNone : Text.ElideRight
+                        clip: pill.look.cut && pill.change < 1
+                        color: pill.look.text
+                        font.family: pill.look.family
+                        font.pixelSize: Math.max(9, pill.look.px(pill.look.settle ? 13 : 12))
+                        font.weight: pill.look.cut ? Font.Bold : pill.look.settle ? Font.Normal : Font.DemiBold
+                        font.letterSpacing: pill.look.letterSpacing * 0.3 * pill.look.k
+                    }
+                    Text {
+                        visible: pill.track.artist.length > 0 && pill.side >= 26
+                        width: parent.width
+                        text: pill.track.artist
+                        textFormat: Text.PlainText
+                        maximumLineCount: 1
+                        elide: Text.ElideRight
+                        color: pill.look.alpha(pill.look.text, 0.76)
+                        font.family: pill.look.family
+                        font.pixelSize: Math.max(8, pill.look.px(10))
+                        font.weight: pill.look.settle ? Font.Light : Font.Normal
+                        font.letterSpacing: pill.look.settle ? pill.look.k : 0
+                    }
+                    // progress as ticks, lit up to where the track is
+                    Row {
+                        id: ticks
+                        visible: pill.showTicks
+                        readonly property real step: Math.max(4, pill.look.px(6))
+                        readonly property int count: Math.max(4, Math.floor(pill.textLength / step))
+                        readonly property int lit: Music.duration > 0
+                            ? Math.round(count * Math.max(0, Math.min(1, Music.position / Music.duration))) : 0
+                        topPadding: pill.look.px(3)
+                        spacing: step - Math.max(1, Math.round(pill.look.k))
+                        Repeater {
+                            model: ticks.visible ? ticks.count : 0
+                            delegate: Item {
+                                required property int index
+                                width: Math.max(1, Math.round(pill.look.k))
+                                height: Math.max(3, pill.look.px(6))
+                                Rectangle {
+                                    anchors.bottom: parent.bottom
+                                    width: parent.width
+                                    height: parent.index % 4 === 0 ? parent.height : Math.round(parent.height * 0.6)
+                                    color: parent.index < ticks.lit ? pill.look.accent
+                                        : pill.look.alpha(pill.look.text, 0.28)
+                                }
                             }
                         }
                     }
                 }
             }
-        }
-    }
 
-    // ── transport ───────────────────────────────────────────────────────
-    Row {
-        spacing: np.look.mediaSpacing / 2
-        x: np.horizontal ? np.width - np.look.mediaTrail - width
-            : np.crossAt + Math.round((np.side - width) / 2)
-        y: np.horizontal ? np.crossAt + Math.round((np.side - height) / 2)
-            : np.look.mediaLead + np.side + np.look.mediaSpacing
+            // ── transport ───────────────────────────────────────────────
+            Grid {
+                columns: pill.horizontal ? 3 : 1
+                spacing: pill.look.pillSpace
+                horizontalItemAlignment: Grid.AlignHCenter
+                verticalItemAlignment: Grid.AlignVCenter
+                x: pill.horizontal ? pill.buttonsAt : pill.crossAt + Math.round((pill.side - width) / 2)
+                y: pill.horizontal ? pill.crossAt + Math.round((pill.side - height) / 2) : pill.buttonsAt
+                opacity: pill.gate(pill.buttonsAt + pill.look.pillTransport / 2)
 
-        Button {
-            main: true
-            glyph: Media.playing ? "pause" : "play"
-            usable: np.player !== null && np.player.canTogglePlaying
-            onAct: Media.toggle()
-        }
-        Button {
-            glyph: "next"
-            usable: np.player !== null && np.player.canGoNext
-            onAct: if (np.player && np.player.canGoNext) np.player.next()
-        }
-    }
-
-    // "facet": one light bar crosses the block after the reveal
-    Shape {
-        visible: np.look.facet && np.sweep > 0 && np.sweep < 1
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-        ShapePath {
-            fillColor: np.look.alpha(np.look.accent, 0.20)
-            strokeColor: "transparent"
-            PathSvg {
-                path: {
-                    if (!np.look.facet || np.sweep <= 0 || np.sweep >= 1)
-                        return "M 0 0";
-                    const bandW = np.look.px(18);
-                    const head = np.sweep * (np.width + np.height + bandW);
-                    return Shapes.path(Shapes.band(Shapes.chamfer(np.width, np.height, 0, true),
-                        np.horizontal, np.width, np.height, head - bandW, head));
+                MediaButton {
+                    look: pill.look
+                    width: pill.look.pillButton
+                    height: width
+                    glyph: "previous"
+                    usable: pill.track.canPrevious
+                    onAct: pill.track.previous()
                 }
+                MediaButton {
+                    look: pill.look
+                    width: pill.look.pillMain
+                    height: width
+                    main: true
+                    glyph: pill.track.playing ? "pause" : "play"
+                    usable: pill.track.canToggle
+                    onAct: pill.track.toggle()
+                }
+                MediaButton {
+                    look: pill.look
+                    width: pill.look.pillButton
+                    height: width
+                    glyph: "next"
+                    usable: pill.track.canNext
+                    onAct: pill.track.next()
+                }
+            }
+
+            LightBar {
+                anchors.fill: parent
+                look: pill.look
+                sweep: way.sweep
+                cut: pill.look.chamfer
+                thick: pill.look.px(20)
+                alongX: pill.horizontal
             }
         }
     }

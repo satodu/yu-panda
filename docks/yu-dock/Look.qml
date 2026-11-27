@@ -23,8 +23,10 @@ QtObject {
     required property string edge
     // Detached from the screen edge by a small gap, every corner shaped.
     property bool floating: false
-    // Whether the now-playing block is on the plank.
+    // Whether the music pill stands beside the plank, so both must fit the edge.
     property bool hasMedia: false
+    // Height of the screen, which the music card must fit.
+    property real tallest: 1080
 
     function val(name, fallback) {
         const v = root.style ? root.style[name] : undefined;
@@ -53,31 +55,32 @@ QtObject {
     readonly property real baseLead: root.has("runes") ? root.baseChamfer + 50
         : root.has("halftone") ? 40
         : root.has("ink") ? 32 : root.basePad * 2
-    // Next to the now-playing block the tail grows to hold its own marks: the
-    // whole tick ruler, and on a side edge the whole ghost glyph.
     readonly property real baseTail: root.has("hanko") ? 40
-        : root.has("ruler") ? root.baseChamfer + (root.hasMedia ? 66 : 22)
-        : root.has("ink") ? (root.hasMedia && !root.horizontal ? 58 : 42) : root.basePad * 2
+        : root.has("ruler") ? root.baseChamfer + 22
+        : root.has("ink") ? 42 : root.basePad * 2
 
-    // ── the now-playing block, at the reference icon size ───────────────
-    // Along a horizontal plank: lead, cover, 2 spacings, text, spacing, two
-    // buttons, trail. Along a side edge: lead, cover, spacing, button, trail.
-    readonly property real baseMediaLead: 8
-    readonly property real baseMediaSpacing: 4
-    readonly property real baseMediaTrail: 6
-    readonly property real baseMediaFixed: !root.hasMedia ? 0
-        : root.horizontal ? root.baseMediaLead + 44 + root.baseMediaSpacing * 3.5 + 44 + root.baseMediaTrail
-        : root.baseMediaLead + 44 + root.baseMediaSpacing + 22 + root.baseMediaTrail
-    // Room for the title. It gives way first, from 112 down to 76, and only then
-    // do the icons shrink.
-    readonly property real baseMediaText: !root.hasMedia || !root.horizontal ? 0
-        : Math.max(76, Math.min(112, 44 * root.room / Math.max(1, root.wanted) - root.baseRun))
+    // ── the music pill, a second plank beside the dock ──────────────────
+    // Along the pill, at the reference icon size: lead, cover, break, words,
+    // break, three buttons, tail. The words give way first, from the most to the
+    // least, then the plank moves over, and only then do the icons shrink.
+    readonly property real basePillGap: 14
+    readonly property real basePillLead: root.has("halftone") ? 28 : root.has("runes") ? 26 : 22
+    readonly property real basePillTail: root.has("hanko") ? 40
+        : root.has("ruler") ? root.baseChamfer + 16
+        : root.has("ink") ? 40 : root.basePad * 2
+    readonly property real basePillBreak: 12
+    // a little shorter on a side edge
+    readonly property real basePillTextMax: root.horizontal ? 168 : 128
+    readonly property real basePillTextMin: 96
+    readonly property real basePillMin: root.basePillLead + 44 + 2 * root.basePillBreak
+        + root.basePillTextMin + 86 + root.basePillTail
 
-    // The icon size, shrunk when the plank would not fit along the edge.
+    // The icon size, shrunk when the plank (and the pill) would not fit along
+    // the edge.
     readonly property real wanted: root.wantedSize * root.val("iconScale", 1)
-    readonly property real baseRun: root.baseLead + root.baseTail
-        + root.appCount * (44 + root.baseGap) + root.baseMediaFixed
-    readonly property real baseLength: root.baseRun + root.baseMediaText
+    readonly property real baseLength: root.baseLead + root.baseTail
+        + root.appCount * (44 + root.baseGap)
+        + (root.hasMedia ? root.basePillGap + root.basePillMin : 0)
     readonly property real iconSize: Math.max(12, Math.min(root.wanted,
         Math.floor(44 * root.room / Math.max(1, root.baseLength))))
     readonly property real k: root.iconSize / 44
@@ -94,27 +97,35 @@ QtObject {
     // One app's slot along the plank: the icon and its share of the gaps.
     readonly property real slot: Math.round(root.iconSize + root.gap)
     readonly property real lead: root.px(root.baseLead)
-    // Next to the block, measured so rounding never pushes a ruler tick into it.
-    readonly property real tail: root.hasMedia && root.has("ruler")
-        ? root.chamfer + root.px(6) + 13 * root.px(4) + Math.max(2, root.px(4))
-        : root.px(root.baseTail)
-    readonly property real mediaLead: root.px(root.baseMediaLead)
-    readonly property real mediaSpacing: root.px(root.baseMediaSpacing)
-    readonly property real mediaTrail: root.px(root.baseMediaTrail)
-    readonly property real mediaText: root.px(root.baseMediaText)
-    readonly property real mediaLength: !root.hasMedia ? 0
-        : root.px(root.baseMediaFixed) + root.mediaText
+    readonly property real tail: root.px(root.baseTail)
+    readonly property real pillGap: Math.max(8, root.px(root.basePillGap))
+    readonly property real pillLead: root.px(root.basePillLead)
+    readonly property real pillTail: root.px(root.basePillTail)
+    readonly property real pillBreak: root.px(root.basePillBreak)
+    readonly property real pillButton: root.px(24)
+    readonly property real pillMain: root.px(30)
+    readonly property real pillSpace: root.px(4)
+    readonly property real pillTransport: 2 * root.pillButton + root.pillMain + 2 * root.pillSpace
+    // Everything along the pill except the words.
+    readonly property real pillFixed: root.pillLead + root.iconSize + 2 * root.pillBreak
+        + root.pillTransport + root.pillTail
+    readonly property real pillTextMax: root.px(root.basePillTextMax)
+    readonly property real pillTextMin: root.px(root.basePillTextMin)
+
+    // ── the music card ──────────────────────────────────────────────────
+    // Drawn on a 288 x 448 sheet. It follows the icon size within limits, and
+    // shrinks further on a screen too low to hold it.
+    readonly property real cardScale: Math.max(0.5, Math.min(Math.max(0.9, Math.min(1.2, root.k)),
+        (root.tallest - (root.horizontal ? root.extent : 0) - 56) / 460))
+    readonly property real cardGap: Math.round(12 * root.cardScale)
+    readonly property real cardWidth: Math.round(288 * root.cardScale)
+    readonly property real cardHeight: Math.round(448 * root.cardScale)
+    // On the card's sheet: it is far thicker than the plank, so no cap.
+    readonly property real cardRadius: root.val("radius", 4)
     readonly property real radius: Math.min(root.px(root.val("radius", 4)), root.depth * 0.45)
     readonly property real radiusSmall: root.px(root.val("radiusSmall", 4))
     readonly property real chamfer: Math.min(root.px(root.baseChamfer), root.depth * 0.35)
     readonly property int shadowLevel: root.val("shadowLevel", 0)
-    // The name tag's shadow (the plank casts none): offset along the edge and
-    // away from it.
-    readonly property real shadow: root.chamfered || root.shadowLevel <= 0 ? 0
-        : root.shadowLevel >= 2 ? Math.max(2, root.px(4)) : Math.max(1, root.px(2))
-    readonly property real shadowX: root.edge === "right" ? -root.shadow : root.shadow
-    readonly property real shadowY: root.edge === "bottom" ? -root.shadow : root.shadow
-
     // How far a magnified icon grows past its resting size.
     readonly property real magnifyBy: 0.22
     readonly property real magnifyNear: 0.08
@@ -124,8 +135,12 @@ QtObject {
     readonly property color surface: Tokens.role(root.val("surfaceRole", "surface"), Tokens.paper)
     readonly property color secondary: Tokens.role(root.val("secondaryRole", "secondary"), Tokens.inkDim)
     readonly property color text: Tokens.ink
+    // what is drawn on a solid accent plate: the scheme's own pair for it
+    readonly property color plateInk: {
+        const key = String(root.val("accentRole", "primary"));
+        return Tokens.role("on" + key.charAt(0).toUpperCase() + key.slice(1), root.surface);
+    }
     function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
-    readonly property color shadowColor: root.alpha(root.accent, root.shadowLevel >= 2 ? 0.45 : 0.15)
 
     // ── type ────────────────────────────────────────────────────────────
     readonly property var installed: Qt.fontFamilies()
@@ -158,6 +173,12 @@ QtObject {
     readonly property int hoverMs: root.ms(180, 520)
     readonly property int tagMs: root.ms(200, 500)
     readonly property int bloomMs: root.ms(520, 1200)
+    readonly property int pillOutMs: root.cut ? root.ms(300, 800) : root.facet ? root.ms(280, 800)
+        : root.ms(200, 480)
+    readonly property int cardInMs: root.cut ? root.ms(480, 800) : root.facet ? root.ms(440, 800)
+        : root.ms(320, 800)
+    readonly property int cardOutMs: root.cut ? root.ms(300, 500) : root.facet ? root.ms(260, 500)
+        : root.ms(150, 380)
     readonly property int appearCurve: root.cut ? Easing.OutExpo
         : root.facet ? Easing.InOutSine : Easing.OutCubic
 }

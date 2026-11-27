@@ -11,7 +11,8 @@ import "styles"
 
 // Yu Dock: one plank on a screen edge, flush with it or floating off it, that
 // wears the active yu-panda style (Oriental Brutalismo, Galdr or Shizuka) and
-// changes with it, live.
+// changes with it, live. While something plays and the setting is on, a music
+// pill stands beside the plank and opens a card on hover.
 Item {
     id: root
 
@@ -39,12 +40,17 @@ Item {
     // ── the dock's own setting (~/.config/yu-panda/dock.json) ───────────
     Prefs { id: prefs }
 
+    // the now-playing pill: switched on, and something playing
+    readonly property bool musicOn: prefs.media && Media.present
+    Track { id: song }
+
     Look {
         id: skinLook
         style: YuStyle.current
         edge: root.edge
         floating: prefs.floating
-        hasMedia: prefs.media && Media.present
+        hasMedia: root.musicOn
+        tallest: root.screenHeight
         wantedSize: root.wantedSize
         // leave the ends of the edge free, more of it on a side edge for bars
         room: root.horizontal ? root.screenWidth * 0.96 : root.screenHeight * 0.88
@@ -55,9 +61,13 @@ Item {
     readonly property real depth: skinLook.depth
     readonly property real edgeGap: skinLook.edgeGap
     readonly property real extent: skinLook.extent
-    // Click-through room beyond the plank for magnified icons and the name tag.
-    readonly property real headroom: root.horizontal
-        ? Math.round(skinLook.iconSize * 0.3) + skinLook.px(56) : 220
+    // Click-through room beyond the plank for magnified icons and the name tag,
+    // and, with the music setting on, for the music card. It follows the setting,
+    // not the music, so the window does not resize when a song starts.
+    readonly property real headroom: Math.max(root.horizontal
+        ? Math.round(skinLook.iconSize * 0.3) + skinLook.px(56) : 248,
+        !prefs.media ? 0 : skinLook.cardGap + 8
+            + (root.horizontal ? skinLook.cardHeight : skinLook.cardWidth))
     // What a hidden plank leaves on the edge, and how far in the edge strip
     // listens. It spans a floating plank's gap, so the pointer can cross it.
     readonly property real sliver: 3
@@ -65,20 +75,82 @@ Item {
 
     readonly property bool fullscreen: Wm.outputHasFullscreen(root.screenName)
     readonly property bool menuHere: Dock.menuOpen && Dock.menuScreen === root.screenName
+    // ── the pointer ─────────────────────────────────────────────────────
+    // On any part of the dock: plank, pill, card or the strips between.
+    readonly property bool pointerOn: plank.hovered || peekHover.hovered || pill.hovered
+        || pillPeekHover.hovered || card.hovered || bridgeHover.hovered || card.dragging
+    // The same, held a moment while music is on, so the pointer can cross the gap
+    // between plank and pill without a hidden dock leaving.
+    property bool held: false
+    onPointerOnChanged: {
+        if (root.pointerOn) {
+            linger.stop();
+            root.held = true;
+        } else if (root.musicOn) {
+            linger.restart();
+        } else {
+            root.held = false;
+        }
+    }
+    Timer {
+        id: linger
+        interval: 320
+        onTriggered: root.held = false
+    }
+
+    // ── the music card: opens on the pill, stays while the pointer is on
+    // pill, card or the bridge between them, and closes shortly after ────
+    readonly property bool cardAllowed: root.musicOn && root.surfaceVisible && !root.stageEditing
+    readonly property bool cardAsked: root.cardAllowed
+        && (pill.hovered || card.hovered || bridgeHover.hovered || card.dragging)
+    property bool cardOpen: false
+    onCardAskedChanged: {
+        if (root.cardAsked) {
+            cardClose.stop();
+            if (!root.cardOpen)
+                cardWait.restart();
+        } else {
+            cardWait.stop();
+            if (root.cardOpen)
+                cardClose.restart();
+        }
+    }
+    onCardAllowedChanged: {
+        if (!root.cardAllowed) {
+            cardWait.stop();
+            cardClose.stop();
+            root.cardOpen = false;
+        }
+    }
+    Timer {
+        id: cardWait
+        interval: 140
+        onTriggered: root.cardOpen = root.cardAsked
+    }
+    Timer {
+        id: cardClose
+        interval: 280
+        onTriggered: root.cardOpen = false
+    }
+
     readonly property bool revealed: {
         if (root.stageEditing)
             return true;
         // Stand aside for a full-screen window unless the pointer is on the dock.
         if (root.fullscreen)
-            return plank.hovered;
-        return !root.autohide || !Dock.anyFocused || plank.hovered || peekHover.hovered || root.menuHere;
+            return root.held || root.cardOpen;
+        return !root.autohide || !Dock.anyFocused || root.held || root.cardOpen || root.menuHere;
     }
     // Out of sight altogether, not just tucked into its sliver.
     readonly property bool gone: root.fullscreen && !root.revealed
 
-    onRevealedChanged: if (root.revealed && !root.stageEditing) plank.playReveal()
+    function playReveal() {
+        plank.playReveal();
+        pill.playReveal();
+    }
+    onRevealedChanged: if (root.revealed && !root.stageEditing) root.playReveal()
     readonly property string styleId: YuStyle.currentId
-    onStyleIdChanged: Qt.callLater(plank.playReveal)
+    onStyleIdChanged: Qt.callLater(root.playReveal)
 
     width: 0
     height: 0
@@ -118,26 +190,34 @@ Item {
         implicitHeight: root.horizontal ? frame.extent : 0
         implicitWidth: root.horizontal ? 0 : frame.extent
 
-        // Only the plank and, when it hides automatically, the strip at the
-        // edge take input; everything else stays click-through. The strip stays
-        // while the plank slides in, so the pointer is never dropped midway.
-        readonly property rect plankRect: root.gone ? Qt.rect(0, 0, 0, 0)
-            : frame.maskRect(plank.x, plank.y, plank.width, plank.height)
-        readonly property rect peekRect: root.gone || !root.autohide ? Qt.rect(0, 0, 0, 0)
-            : frame.maskRect(peek.x, peek.y, peek.width, peek.height)
+        // Only the plank, the pill, an open card with the bridge to it and, when
+        // the dock hides automatically, the strips at the edge take input;
+        // everything else, the gap between plank and pill included, stays
+        // click-through. The strips stay while the dock slides in, so the pointer
+        // is never dropped midway.
+        function maskFor(item, on) {
+            return on ? frame.maskRect(item.x, item.y, item.width, item.height) : Qt.rect(0, 0, 0, 0);
+        }
+        readonly property rect plankRect: window.maskFor(plank, !root.gone)
+        readonly property rect peekRect: window.maskFor(peek, !root.gone && root.autohide)
+        readonly property rect pillRect: window.maskFor(pill, !root.gone && root.musicOn)
+        readonly property rect pillPeekRect: window.maskFor(pillPeek, !root.gone && root.autohide && root.musicOn)
+        readonly property rect cardRect: window.maskFor(card, root.cardOpen)
+        readonly property rect bridgeRect: window.maskFor(bridge, root.cardOpen)
+        component Hit: Region {
+            required property rect area
+            x: Math.round(area.x)
+            y: Math.round(area.y)
+            width: Math.round(area.width)
+            height: Math.round(area.height)
+        }
         mask: Region {
-            Region {
-                x: Math.round(window.plankRect.x)
-                y: Math.round(window.plankRect.y)
-                width: Math.round(window.plankRect.width)
-                height: Math.round(window.plankRect.height)
-            }
-            Region {
-                x: Math.round(window.peekRect.x)
-                y: Math.round(window.peekRect.y)
-                width: Math.round(window.peekRect.width)
-                height: Math.round(window.peekRect.height)
-            }
+            Hit { area: window.plankRect }
+            Hit { area: window.peekRect }
+            Hit { area: window.pillRect }
+            Hit { area: window.pillPeekRect }
+            Hit { area: window.cardRect }
+            Hit { area: window.bridgeRect }
         }
 
         // Draws the dock with the desktop when the Stage Editor shrinks this
@@ -152,6 +232,31 @@ Item {
             originX: window.anchors.left ? 0 : screenWidth - window.width
             originY: window.anchors.top ? 0 : screenHeight - window.height
 
+            // Where plank and pill stand along the edge. The plank is centred and
+            // the pill sits after it: to the right, or below on a side edge. Short
+            // of room, the pill's words narrow first, then the plank moves back by
+            // what is still missing.
+            QtObject {
+                id: place
+                readonly property real along: root.horizontal ? frame.rest.width : frame.rest.height
+                readonly property real margin: 8
+                // half the edge, less the margin
+                readonly property real half: place.along / 2 - place.margin
+                readonly property real plankHalf: plank.length / 2
+                readonly property real text: Math.round(Math.max(skinLook.pillTextMin,
+                    Math.min(skinLook.pillTextMax,
+                        place.half - place.plankHalf - skinLook.pillGap - skinLook.pillFixed)))
+                readonly property real missing: place.along <= 0 ? 0 : Math.max(0, Math.ceil(Math.min(
+                    place.half - place.plankHalf,
+                    place.plankHalf + skinLook.pillGap + skinLook.pillFixed + place.text - place.half)))
+                // 0 without the pill, 1 beside it: the plank glides between
+                property real beside: root.musicOn ? 1 : 0
+                Behavior on beside {
+                    NumberAnimation { duration: skinLook.slideMs * 2; easing.type: Easing.OutCubic }
+                }
+                readonly property real shift: Math.round(place.missing * place.beside)
+            }
+
             Plank {
                 id: plank
 
@@ -161,7 +266,6 @@ Item {
                 pins: root.pins
                 screenName: root.screenName
                 magnify: root.magnify
-                live: root.revealed && root.surfaceVisible && !root.stageEditing
 
                 // At rest it is flush with the edge, or the gap off it. Hidden,
                 // it slides off and leaves its sliver on the edge; for a
@@ -176,10 +280,24 @@ Item {
                 }
                 // distance of the plank from its edge, negative once off it
                 readonly property real inset: root.edgeGap - offset
-                x: root.horizontal ? Math.round((parent.width - width) / 2)
+                x: root.horizontal ? Math.round((parent.width - width) / 2) - place.shift
                     : root.edge === "left" ? inset : parent.width - width - inset
-                y: !root.horizontal ? Math.round((parent.height - height) / 2)
+                y: !root.horizontal ? Math.round((parent.height - height) / 2) - place.shift
                     : root.edge === "top" ? inset : parent.height - height - inset
+            }
+
+            // The music pill: its own surface after the plank, as far off the edge.
+            NowPlaying {
+                id: pill
+
+                look: skinLook
+                edge: root.edge
+                track: song
+                textLength: place.text
+                on: root.musicOn
+                live: root.revealed && root.surfaceVisible && !root.stageEditing
+                x: root.horizontal ? plank.x + plank.width + skinLook.pillGap : plank.x
+                y: !root.horizontal ? plank.y + plank.height + skinLook.pillGap : plank.y
             }
 
             NameTag {
@@ -199,7 +317,40 @@ Item {
                     : root.edge === "top" ? plank.y + plank.height + off : plank.y - height - off
             }
 
-            // The strip at the very edge that brings a hidden plank back.
+            // The card stands off the pill, centred on it and kept on screen.
+            MusicCard {
+                id: card
+
+                look: skinLook
+                edge: root.edge
+                track: song
+                open: root.cardOpen
+
+                readonly property real off: skinLook.cardGap
+                function within(v, size, limit) { return Math.round(Math.max(8, Math.min(limit - size - 8, v))); }
+                x: root.horizontal ? within(pill.x + pill.width / 2 - width / 2, width, parent.width)
+                    : root.edge === "left" ? pill.x + pill.width + off : pill.x - width - off
+                y: !root.horizontal ? within(pill.y + pill.height / 2 - height / 2, height, parent.height)
+                    : root.edge === "top" ? pill.y + pill.height + off : pill.y - height - off
+            }
+
+            // The way from the pill to the card, across the space between them.
+            Item {
+                id: bridge
+                readonly property real from: root.horizontal ? Math.max(pill.x, card.x) : Math.max(pill.y, card.y)
+                readonly property real span: Math.max(0, (root.horizontal
+                    ? Math.min(pill.x + pill.width, card.x + card.width)
+                    : Math.min(pill.y + pill.height, card.y + card.height)) - bridge.from)
+                visible: root.cardOpen
+                x: root.horizontal ? bridge.from : root.edge === "left" ? pill.x + pill.width : card.x + card.width
+                y: !root.horizontal ? bridge.from : root.edge === "top" ? pill.y + pill.height : card.y + card.height
+                width: root.horizontal ? bridge.span : skinLook.cardGap
+                height: root.horizontal ? skinLook.cardGap : bridge.span
+                HoverHandler { id: bridgeHover }
+            }
+
+            // The strips at the very edge that bring a hidden dock back, one under
+            // the plank and one under the pill.
             Item {
                 id: peek
                 x: root.horizontal ? plank.x : root.edge === "left" ? 0 : parent.width - root.reach
@@ -207,6 +358,15 @@ Item {
                 width: root.horizontal ? plank.width : root.reach
                 height: root.horizontal ? root.reach : plank.height
                 HoverHandler { id: peekHover }
+            }
+            Item {
+                id: pillPeek
+                visible: root.musicOn
+                x: root.horizontal ? pill.x : peek.x
+                y: !root.horizontal ? pill.y : peek.y
+                width: root.horizontal ? pill.width : root.reach
+                height: root.horizontal ? root.reach : pill.height
+                HoverHandler { id: pillPeekHover }
             }
         }
     }

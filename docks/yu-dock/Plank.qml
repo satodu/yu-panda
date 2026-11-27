@@ -3,9 +3,8 @@ import QtQuick.Shapes
 import shell.services
 import "lib/shapes.js" as Shapes
 
-// The plank: the styled body, one tile per app and the optional now-playing
-// block between its two decorated ends, and the entrance of the style (cut
-// wipe, facet reveal, slow settle).
+// The plank: the styled body, one tile per app between its two decorated ends,
+// and the entrance of the style (cut wipe, facet reveal, slow settle).
 Item {
     id: plank
 
@@ -15,12 +14,9 @@ Item {
     required property var pins
     required property string screenName
     property bool magnify: true
-    // False while the dock is out of sight or framed by the Stage Editor.
-    property bool live: true
 
     readonly property bool horizontal: plank.look.horizontal
-    readonly property real appsEnd: plank.look.lead + plank.apps.length * plank.look.slot
-    readonly property real length: plank.appsEnd + plank.look.mediaLength + plank.look.tail
+    readonly property real length: plank.look.lead + plank.apps.length * plank.look.slot + plank.look.tail
     readonly property bool hovered: pointer.hovered
     // The app under the pointer, -1 for none: it magnifies and shows its tag.
     property int hoverIndex: -1
@@ -143,24 +139,6 @@ Item {
                     }
                     onMenuAsked: (globalX, globalY, windows, isPinned) => Dock.openMenu(app.appId,
                         isPinned, windows, globalX, globalY, plank.screenName, plank.edge, plank.look.extent)
-                }
-            }
-
-            // The now-playing block follows the last app. It never magnifies.
-            Loader {
-                active: plank.look.hasMedia
-                x: plank.horizontal ? plank.appsEnd : 0
-                y: plank.horizontal ? 0 : plank.appsEnd
-                width: plank.horizontal ? plank.look.mediaLength : plank.look.depth
-                height: plank.horizontal ? plank.look.depth : plank.look.mediaLength
-                opacity: !plank.look.facet || plank.reveal >= 1 ? 1
-                    : plank.reveal * (plank.length + plank.look.depth)
-                        >= plank.appsEnd + plank.look.mediaLength ? 1 : 0
-
-                sourceComponent: NowPlaying {
-                    look: plank.look
-                    edge: plank.edge
-                    live: plank.live
                 }
             }
 

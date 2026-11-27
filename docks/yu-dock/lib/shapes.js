@@ -122,3 +122,21 @@ function speckles(w, h, n, seed, m, unit) {
     }
     return d === "" ? "M 0 0" : d;
 }
+
+// An ink brush stroke from x0 to x1 around cy, swelling and thinning with the
+// noise and lighter where it starts. The noise follows x, so a growing stroke
+// keeps the edge it already has.
+function brush(x0, x1, cy, thick, seed) {
+    if (x1 - x0 < 1)
+        return "M 0 0";
+    var top = [], low = [];
+    for (var x = x0; ; x += 5) {
+        var at = Math.min(x, x1);
+        var taper = 0.4 + 0.6 * Math.min(1, (at - x0) / 30);
+        top.push([at, cy - thick * taper * (0.28 + 0.5 * noise(at * 1.4, seed))]);
+        low.unshift([at, cy + thick * taper * (0.28 + 0.5 * noise(at * 1.4, seed + 3))]);
+        if (x >= x1)
+            break;
+    }
+    return path(top.concat(low));
+}

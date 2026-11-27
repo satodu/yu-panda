@@ -141,10 +141,14 @@ dock per style later. Details are in `docks/yu-dock/README.md`.
   `{"floating": true, "media": true}`, read live. The Yu Panda app (`app/`) has
   the switches ("Dock flutuante", "Mostrar música"). Missing or invalid means
   off.
-- The now-playing block uses `Media`, `Music` and `MusicPreview` from
-  `shell.services`. `AUTHORING.md` allows the shell's services but documents
-  none of these three, so a Ryoku update could change them. The block ignores
-  Ryoku's own `dock.media` setting.
+- The music pill and card use `Media` and `Music` from `shell.services`.
+  `AUTHORING.md` allows the shell's services but documents neither, so a Ryoku
+  update could change them. The dock does not use `MusicPreview` (Ryoku's own
+  card) and ignores Ryoku's own `dock.media` setting.
+- The card lives in the dock's own window, which is made deep enough for it
+  while the `media` setting is on. It is not a second `PanelWindow`: one window
+  gives one coordinate space and keeps the pointer path from pill to card inside
+  one input mask.
 - Update an installed copy by running `dev/dock-local.sh yu-dock` again: it bumps
   the version, repacks and reinstalls.
 - Because of this the repo folder does not load by itself. Test the packaged

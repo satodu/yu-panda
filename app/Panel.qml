@@ -201,7 +201,7 @@ Item {
 
         Label {
             text: dockSettings.media
-                  ? "Ligado: a música em reprodução aparece no fim da Yu Dock."
+                  ? "Ligado: a música em reprodução aparece numa pílula ao lado da Yu Dock."
                   : "Desligado: a Yu Dock mostra só os aplicativos."
             color: Tokens.inkDim
             font.pixelSize: Tokens.fSmall

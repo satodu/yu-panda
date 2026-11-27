@@ -81,19 +81,10 @@ Item {
 
         // A patch placed by fractions along and across the plank.
         function patch(along, across, ra, rc, salt) {
-            // the washes stay clear of the now-playing block
-            const room = skin.span - skin.look.mediaLength;
-            const a = room * along, c = skin.thick * across;
-            const rl = room * ra, rt = skin.thick * rc;
+            const a = skin.span * along, c = skin.thick * across;
+            const rl = skin.span * ra, rt = skin.thick * rc;
             return skin.horizontal ? Shapes.blob(a, c, rl, rt, skin.seed + salt, 0.72, 0.34)
                 : Shapes.blob(c, a, rt, rl, skin.seed + salt, 0.72, 0.34);
-        }
-
-        // Sumi dots, one per `every` px plus `extra`, also clear of the block.
-        function spatter(every, extra, salt) {
-            const room = skin.span - skin.look.mediaLength;
-            return Shapes.speckles(skin.horizontal ? room : skin.width, skin.horizontal ? skin.height : room,
-                Math.round(room / every) + extra, skin.seed + salt, skin.look.px(9), skin.look.k);
         }
 
         Shape {
@@ -118,14 +109,16 @@ Item {
                 fillColor: skin.look.alpha(skin.look.accent, 0.30)
                 strokeColor: "transparent"
                 PathSvg {
-                    path: skin.look.has("ink") ? inkLayer.spatter(48, 3, 31) : "M 0 0"
+                    path: skin.look.has("ink") ? Shapes.speckles(skin.width, skin.height,
+                        Math.round(skin.span / 48) + 3, skin.seed + 31, skin.look.px(9), skin.look.k) : "M 0 0"
                 }
             }
             ShapePath {
                 fillColor: skin.look.alpha(skin.look.secondary, 0.38)
                 strokeColor: "transparent"
                 PathSvg {
-                    path: skin.look.has("ink") ? inkLayer.spatter(30, 5, 47) : "M 0 0"
+                    path: skin.look.has("ink") ? Shapes.speckles(skin.width, skin.height,
+                        Math.round(skin.span / 30) + 5, skin.seed + 47, skin.look.px(9), skin.look.k) : "M 0 0"
                 }
             }
         }
@@ -184,71 +177,23 @@ Item {
     }
 
     // ── hanko: the card's square seal, in the tail end ──────────────────
-    Rectangle {
-        id: hanko
+    Hanko {
         visible: skin.look.has("hanko") && skin.look.glyphs.length > 0
-        readonly property real side: Math.round(Math.min(skin.look.px(28), skin.thick * 0.6))
-        width: side
-        height: side
-        radius: Math.max(1, skin.look.px(2))
+        look: skin.look
+        side: Math.round(Math.min(skin.look.px(28), skin.thick * 0.6))
         x: Math.round(skin.horizontal ? skin.width - (skin.look.tail + side) / 2 : (skin.width - side) / 2)
         y: Math.round(skin.horizontal ? (skin.height - side) / 2 : skin.height - (skin.look.tail + side) / 2)
-        rotation: -3
-        color: skin.look.alpha(skin.look.accent, 0.12)
-        // The seal's own rim (part of the stamp, as on the card).
-        border.width: Math.max(1, Math.round(2 * skin.look.k))
-        border.color: skin.look.alpha(skin.look.accent, 0.55)
-        Grid {
-            anchors.centerIn: parent
-            columns: 2
-            Repeater {
-                model: 4
-                delegate: Text {
-                    required property int index
-                    width: hanko.side * 0.4
-                    height: width
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    // the two glyphs alternate in a checker pattern
-                    text: skin.look.glyphs.charAt((index % 2 + Math.floor(index / 2)) % 2
-                        % Math.max(1, skin.look.glyphs.length))
-                    font.family: skin.look.cjkSans
-                    font.weight: Font.Bold
-                    font.pixelSize: Math.max(5, Math.round(hanko.side * 0.34))
-                    color: skin.look.alpha(skin.look.accent, 0.70)
-                }
-            }
-        }
     }
 
     // ── targeting brackets on the two square corners ────────────────────
-    Repeater {
-        model: skin.look.has("brackets") ? 2 : 0
-        delegate: Item {
-            id: bracket
-            required property int index
-            readonly property real arm: skin.look.px(10)
-            readonly property real line: Math.max(1, 1.5 * skin.look.k)
-            readonly property real inset: Math.max(2, skin.look.px(3))
-            readonly property color tone: skin.look.alpha(skin.look.accent, 0.65)
-            width: arm
-            height: arm
-            x: index === 0 ? inset : skin.width - arm - inset
-            y: index === 0 ? inset : skin.height - arm - inset
-            opacity: bracket.index === 0 ? skin.decorOpacity : skin.tailOpacity
-            Rectangle {
-                y: bracket.index === 0 ? 0 : bracket.height - height
-                width: bracket.arm
-                height: bracket.line
-                color: bracket.tone
-            }
-            Rectangle {
-                x: bracket.index === 0 ? 0 : bracket.width - width
-                width: bracket.line
-                height: bracket.arm
-                color: bracket.tone
-            }
-        }
+    Brackets {
+        visible: skin.look.has("brackets")
+        anchors.fill: parent
+        look: skin.look
+        inset: Math.max(2, skin.look.px(3))
+        arm: skin.look.px(10)
+        startOpacity: skin.decorOpacity
+        endOpacity: skin.tailOpacity
     }
 
     // ── tick ruler: 14 ticks hanging from the free side, at the tail end ─
