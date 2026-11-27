@@ -49,7 +49,9 @@ QtObject {
 
     // ── sizes at the reference icon size ────────────────────────────────
     readonly property real basePad: Math.max(3, root.val("padding", 28) * 0.25)
-    readonly property real baseGap: Math.max(2, root.val("gap", 16) * 0.375)
+    // Straight and chamfered planks: a gap of about a quarter of the icon, so
+    // the apps read apart. The ink plank keeps its tighter, softer rhythm.
+    readonly property real baseGap: Math.max(2, root.val("gap", 16) * (root.ink ? 0.375 : 0.75))
     readonly property real baseChamfer: root.chamfered ? root.val("chamferSize", 0) : 0
     // Plank ends: room for the decorations before the first and after the last app.
     readonly property real baseLead: root.has("runes") ? root.baseChamfer + 50

@@ -156,7 +156,7 @@ dock scales them as follows, then scales everything with the icon size.
 | Dock measure | Rule | OB | Galdr | Shizuka |
 | --- | --- | --- | --- | --- |
 | Plank padding | `padding` x 0.25 | 7 | 7 | 8 |
-| Gap per icon | `gap` x 0.375, rounded | 6 | 6 | 8 |
+| Gap per icon | `gap` x 0.75 (ink: x 0.375), rounded | 12 | 12 | 8 |
 | Corner radius | `radius` x 1 | 4 | 0 | 20 |
 | Chamfer | `chamferSize` x 1 | 0 | 14 | 0 |
 | Strip on the edge side | fixed | 11 | 11 | 11 |
