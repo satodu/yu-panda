@@ -170,7 +170,7 @@ Item {
                 on: dockSettings.floating
                 onToggled: value => {
                     root.report(true, "");
-                    dockSettings.setFloating(value);
+                    dockSettings.set("floating", value);
                 }
             }
         }
@@ -179,6 +179,30 @@ Item {
             text: dockSettings.floating
                   ? "Ligado: a Yu Dock fica solta, afastada da borda da tela."
                   : "Desligado: a Yu Dock fica encostada na borda da tela."
+            color: Tokens.inkDim
+            font.pixelSize: Tokens.fSmall
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.topMargin: Tokens.s3
+            spacing: Tokens.s3
+
+            Label { text: "Mostrar música" }
+
+            Ui.Sw {
+                on: dockSettings.media
+                onToggled: value => {
+                    root.report(true, "");
+                    dockSettings.set("media", value);
+                }
+            }
+        }
+
+        Label {
+            text: dockSettings.media
+                  ? "Ligado: a música em reprodução aparece no fim da Yu Dock."
+                  : "Desligado: a Yu Dock mostra só os aplicativos."
             color: Tokens.inkDim
             font.pixelSize: Tokens.fSmall
         }

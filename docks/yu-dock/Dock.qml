@@ -44,6 +44,7 @@ Item {
         style: YuStyle.current
         edge: root.edge
         floating: prefs.floating
+        hasMedia: prefs.media && Media.present
         wantedSize: root.wantedSize
         // leave the ends of the edge free, more of it on a side edge for bars
         room: root.horizontal ? root.screenWidth * 0.96 : root.screenHeight * 0.88
@@ -160,6 +161,7 @@ Item {
                 pins: root.pins
                 screenName: root.screenName
                 magnify: root.magnify
+                live: root.revealed && root.surfaceVisible && !root.stageEditing
 
                 // At rest it is flush with the edge, or the gap off it. Hidden,
                 // it slides off and leaves its sliver on the edge; for a

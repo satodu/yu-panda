@@ -137,9 +137,14 @@ dock per style later. Details are in `docks/yu-dock/README.md`.
   `qmldir`, `*/Style.qml`) into `<checkout>/docks/<id>/styles/` for any dock
   with that import line. `styles/` in this repo stays the only source. Never
   commit the copy.
-- Floating mode is the dock's own setting, `~/.config/yu-panda/dock.json`
-  `{"floating": true}`, read live. The Yu Panda app (`app/`) has the switch
-  ("Dock flutuante"). Missing or invalid means flush.
+- The dock has its own settings in `~/.config/yu-panda/dock.json`
+  `{"floating": true, "media": true}`, read live. The Yu Panda app (`app/`) has
+  the switches ("Dock flutuante", "Mostrar música"). Missing or invalid means
+  off.
+- The now-playing block uses `Media`, `Music` and `MusicPreview` from
+  `shell.services`. `AUTHORING.md` allows the shell's services but documents
+  none of these three, so a Ryoku update could change them. The block ignores
+  Ryoku's own `dock.media` setting.
 - Update an installed copy by running `dev/dock-local.sh yu-dock` again: it bumps
   the version, repacks and reinstalls.
 - Because of this the repo folder does not load by itself. Test the packaged

@@ -2,23 +2,27 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The dock's own setting: ~/.config/yu-panda/dock.json {"floating": false}.
-// Read live. A missing folder or file, bad JSON or any other value mean false.
-// The dock only reads it; the Yu Panda app writes it.
+// The dock's own settings: ~/.config/yu-panda/dock.json
+// {"floating": false, "media": false}. Read live. A missing folder or file, bad
+// JSON or any value other than true mean false. The dock only reads it; the Yu
+// Panda app writes it.
 Item {
     id: prefs
 
     readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/yu-panda"
     property bool floating: false
+    // show the now-playing block while something plays
+    property bool media: false
 
     function read() {
-        let value = false;
+        let data = null;
         try {
-            value = JSON.parse(file.text()).floating === true;
+            data = JSON.parse(file.text());
         } catch (e) {
-            value = false;
+            data = null;
         }
-        prefs.floating = value;
+        prefs.floating = data?.floating === true;
+        prefs.media = data?.media === true;
     }
 
     // A file cannot be watched inside a folder that does not exist. Make it,
@@ -43,7 +47,10 @@ Item {
             mkdir.running = true;
         }
         onLoaded: prefs.read()
-        onLoadFailed: prefs.floating = false
+        onLoadFailed: {
+            prefs.floating = false;
+            prefs.media = false;
+        }
     }
 
     Component.onCompleted: mkdir.running = true

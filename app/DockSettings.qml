@@ -2,25 +2,27 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The Yu Dock setting: ~/.config/yu-panda/dock.json {"floating": false}. The
-// dock watches this file and follows it live. A missing file, missing key or bad
-// JSON mean false.
+// The Yu Dock settings: ~/.config/yu-panda/dock.json
+// {"floating": false, "media": false}. The dock watches this file and follows it
+// live. A missing file, missing key or bad JSON mean false.
 Item {
     id: root
 
     readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/yu-panda"
     readonly property string path: root.dir + "/dock.json"
-    // What the file says. It changes only once a write has reached the disk, so
-    // a failed write leaves the switch where it was.
+    // What the file says. They change only once a write has reached the disk, so
+    // a failed write leaves the switches where they were.
     property bool floating: false
-    // The value waiting for the folder, and the writer at work.
-    property var pending: null
-    property var job: null
+    property bool media: false
+    // Changes waiting for the folder.
+    property var pending: ({})
 
     signal saveError()
 
-    function setFloating(value) {
-        root.pending = value;
+    function set(key, value) {
+        const next = Object.assign({}, root.pending);
+        next[key] = value;
+        root.pending = next;
         // Make the folder again each time: it may have been removed.
         if (!mkdir.running)
             mkdir.running = true;
@@ -35,40 +37,41 @@ Item {
         }
     }
 
-    // Keys this program does not know are kept. Each write has a fresh writer:
-    // a FileView skips text equal to its last one, even if that write failed.
-    function write() {
-        const data = root.parsed();
-        data.floating = root.pending;
-        root.pending = null;
-        if (root.job)
-            root.job.destroy();
-        root.job = writer.createObject(root, { value: data.floating });
-        root.job.setText(JSON.stringify(data, null, 4) + "\n");
+    function show(data) {
+        root.floating = data.floating === true;
+        root.media = data.media === true;
     }
 
-    // The write is over. Read the file again: a save replaces it, and the
-    // reader has to keep watching the new one.
-    function settled() {
-        root.job.destroy();
-        root.job = null;
-        file.reload();
+    // Keys not being changed are kept, known or not. Each write has a fresh
+    // writer: a FileView skips text equal to its last one, even if that write
+    // failed. The write blocks, so the next one reads this result.
+    function write() {
+        const data = Object.assign(root.parsed(), root.pending);
+        root.pending = {};
+        const job = writer.createObject(root, { values: data });
+        job.setText(JSON.stringify(data, null, 4) + "\n");
     }
 
     Component {
         id: writer
         FileView {
-            property bool value
+            id: job
+            property var values
             path: root.path
             preload: false
+            blockWrites: true
             printErrors: false
+            // Read the file again: a save replaces it, and the reader has to
+            // keep watching the new one.
             onSaved: {
-                root.floating = value;
-                root.settled();
+                root.show(job.values);
+                file.reload();
+                job.destroy();
             }
             onSaveFailed: {
                 root.saveError();
-                root.settled();
+                file.reload();
+                job.destroy();
             }
         }
     }
@@ -78,12 +81,12 @@ Item {
         id: mkdir
         command: ["mkdir", "-p", root.dir]
         onExited: exitCode => {
-            if (root.pending === null) {
+            if (Object.keys(root.pending).length === 0) {
                 file.reload();
             } else if (exitCode === 0) {
                 root.write();
             } else {
-                root.pending = null;
+                root.pending = {};
                 root.saveError();
             }
         }
@@ -101,8 +104,8 @@ Item {
             reload();
             mkdir.running = true;
         }
-        onLoaded: root.floating = root.parsed().floating === true
-        onLoadFailed: root.floating = false
+        onLoaded: root.show(root.parsed())
+        onLoadFailed: root.show({})
     }
 
     Component.onCompleted: mkdir.running = true

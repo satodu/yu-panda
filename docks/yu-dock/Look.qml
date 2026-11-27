@@ -23,6 +23,8 @@ QtObject {
     required property string edge
     // Detached from the screen edge by a small gap, every corner shaped.
     property bool floating: false
+    // Whether the now-playing block is on the plank.
+    property bool hasMedia: false
 
     function val(name, fallback) {
         const v = root.style ? root.style[name] : undefined;
@@ -51,14 +53,31 @@ QtObject {
     readonly property real baseLead: root.has("runes") ? root.baseChamfer + 50
         : root.has("halftone") ? 40
         : root.has("ink") ? 32 : root.basePad * 2
+    // Next to the now-playing block the tail grows to hold its own marks: the
+    // whole tick ruler, and on a side edge the whole ghost glyph.
     readonly property real baseTail: root.has("hanko") ? 40
-        : root.has("ruler") ? root.baseChamfer + 22
-        : root.has("ink") ? 42 : root.basePad * 2
+        : root.has("ruler") ? root.baseChamfer + (root.hasMedia ? 66 : 22)
+        : root.has("ink") ? (root.hasMedia && !root.horizontal ? 58 : 42) : root.basePad * 2
+
+    // ── the now-playing block, at the reference icon size ───────────────
+    // Along a horizontal plank: lead, cover, 2 spacings, text, spacing, two
+    // buttons, trail. Along a side edge: lead, cover, spacing, button, trail.
+    readonly property real baseMediaLead: 8
+    readonly property real baseMediaSpacing: 4
+    readonly property real baseMediaTrail: 6
+    readonly property real baseMediaFixed: !root.hasMedia ? 0
+        : root.horizontal ? root.baseMediaLead + 44 + root.baseMediaSpacing * 3.5 + 44 + root.baseMediaTrail
+        : root.baseMediaLead + 44 + root.baseMediaSpacing + 22 + root.baseMediaTrail
+    // Room for the title. It gives way first, from 112 down to 76, and only then
+    // do the icons shrink.
+    readonly property real baseMediaText: !root.hasMedia || !root.horizontal ? 0
+        : Math.max(76, Math.min(112, 44 * root.room / Math.max(1, root.wanted) - root.baseRun))
 
     // The icon size, shrunk when the plank would not fit along the edge.
     readonly property real wanted: root.wantedSize * root.val("iconScale", 1)
-    readonly property real baseLength: root.baseLead + root.baseTail
-        + root.appCount * (44 + root.baseGap)
+    readonly property real baseRun: root.baseLead + root.baseTail
+        + root.appCount * (44 + root.baseGap) + root.baseMediaFixed
+    readonly property real baseLength: root.baseRun + root.baseMediaText
     readonly property real iconSize: Math.max(12, Math.min(root.wanted,
         Math.floor(44 * root.room / Math.max(1, root.baseLength))))
     readonly property real k: root.iconSize / 44
@@ -75,7 +94,16 @@ QtObject {
     // One app's slot along the plank: the icon and its share of the gaps.
     readonly property real slot: Math.round(root.iconSize + root.gap)
     readonly property real lead: root.px(root.baseLead)
-    readonly property real tail: root.px(root.baseTail)
+    // Next to the block, measured so rounding never pushes a ruler tick into it.
+    readonly property real tail: root.hasMedia && root.has("ruler")
+        ? root.chamfer + root.px(6) + 13 * root.px(4) + Math.max(2, root.px(4))
+        : root.px(root.baseTail)
+    readonly property real mediaLead: root.px(root.baseMediaLead)
+    readonly property real mediaSpacing: root.px(root.baseMediaSpacing)
+    readonly property real mediaTrail: root.px(root.baseMediaTrail)
+    readonly property real mediaText: root.px(root.baseMediaText)
+    readonly property real mediaLength: !root.hasMedia ? 0
+        : root.px(root.baseMediaFixed) + root.mediaText
     readonly property real radius: Math.min(root.px(root.val("radius", 4)), root.depth * 0.45)
     readonly property real radiusSmall: root.px(root.val("radiusSmall", 4))
     readonly property real chamfer: Math.min(root.px(root.baseChamfer), root.depth * 0.35)

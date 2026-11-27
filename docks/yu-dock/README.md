@@ -51,6 +51,38 @@ When floating:
   can move from the edge to the plank. That strip takes clicks. With auto-hide
   off the gap is click-through.
 
+## Now playing
+
+Turn on **Mostrar música** in the Yu Panda app. It writes `"media": true` into
+the same `~/.config/yu-panda/dock.json`; the other keys are kept. The default is
+off, and anything other than `true` means off.
+
+While something plays, a block follows the last app (at the bottom end on a side
+edge): cover, title, artist, play/pause and next. A side edge has no room for
+text, so it stacks the cover over the two buttons. With nothing playing the block
+is gone.
+
+| | Oriental Brutalismo | Galdr | Shizuka |
+| --- | --- | --- | --- |
+| Cover | square | cut at the top right and bottom left | round ink blot |
+| Text | capital title, katakana line | runes, progress ticks | light type |
+| New track | straight wipe | 45-degree facet reveal and light bar | slow settle |
+| No cover | 音 | a rune | 音 |
+
+- Hovering the block opens Ryoku's own music card, as Ryoku's dock chip does.
+  The block releases it when the pointer leaves and when the block or the dock
+  goes away. It does not open it inside the Stage Editor.
+- **Next** is dimmed and inert when the player cannot skip.
+- Long titles end in an ellipsis. With no artist the line is left out.
+- The block is part of the plank: it follows auto-hide, floating, the input mask
+  and the entrance. It never magnifies.
+- With many apps the title narrows first (112 down to 76 at icon size 44), then
+  the icons shrink. Very small docks drop the accent line, the ticks and the
+  artist.
+- It uses the shell's `Media`, `Music` and `MusicPreview` services only. Galdr
+  asks `Music` for the playback clock while its ticks are on screen.
+- Only local cover files are shown, which is what `Music.coverFor` returns.
+
 ## The three looks
 
 | | Oriental Brutalismo | Galdr | Shizuka |
@@ -95,6 +127,9 @@ dock scales them as follows, then scales everything with the icon size.
 | Thickness | padding + icon + strip | 62 | 62 | 63 |
 | Floating gap | fixed, at least 4 | 8 | 8 | 8 |
 
+With the now-playing block on, Galdr's end grows to hold the whole tick ruler,
+and Shizuka's end on a side edge grows to hold the large glyph.
+
 Radius is capped at 45% of the thickness and the chamfer at 35%. `motionScale`
 multiplies each base duration and every result is capped, so Shizuka's slow
 settle stays under 1.2 s.
@@ -106,6 +141,7 @@ settle stays under 1.2 s.
 | `Dock.qml` | host contract, window, input mask, hide and reveal |
 | `Look.qml` | sizes, colours, type and motion taken from the style |
 | `Prefs.qml` | reads `dock.json` live |
+| `NowPlaying.qml` | the optional now-playing block |
 | `Plank.qml` | app row and entrance |
 | `PlankSkin.qml` | body, shadow and decoration |
 | `Tile.qml` | one app: icon, hover, indicator, open-app marks, clicks |

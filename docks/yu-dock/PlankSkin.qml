@@ -81,10 +81,19 @@ Item {
 
         // A patch placed by fractions along and across the plank.
         function patch(along, across, ra, rc, salt) {
-            const a = skin.span * along, c = skin.thick * across;
-            const rl = skin.span * ra, rt = skin.thick * rc;
+            // the washes stay clear of the now-playing block
+            const room = skin.span - skin.look.mediaLength;
+            const a = room * along, c = skin.thick * across;
+            const rl = room * ra, rt = skin.thick * rc;
             return skin.horizontal ? Shapes.blob(a, c, rl, rt, skin.seed + salt, 0.72, 0.34)
                 : Shapes.blob(c, a, rt, rl, skin.seed + salt, 0.72, 0.34);
+        }
+
+        // Sumi dots, one per `every` px plus `extra`, also clear of the block.
+        function spatter(every, extra, salt) {
+            const room = skin.span - skin.look.mediaLength;
+            return Shapes.speckles(skin.horizontal ? room : skin.width, skin.horizontal ? skin.height : room,
+                Math.round(room / every) + extra, skin.seed + salt, skin.look.px(9), skin.look.k);
         }
 
         Shape {
@@ -109,16 +118,14 @@ Item {
                 fillColor: skin.look.alpha(skin.look.accent, 0.30)
                 strokeColor: "transparent"
                 PathSvg {
-                    path: skin.look.has("ink") ? Shapes.speckles(skin.width, skin.height,
-                        Math.round(skin.span / 48) + 3, skin.seed + 31, skin.look.px(9), skin.look.k) : "M 0 0"
+                    path: skin.look.has("ink") ? inkLayer.spatter(48, 3, 31) : "M 0 0"
                 }
             }
             ShapePath {
                 fillColor: skin.look.alpha(skin.look.secondary, 0.38)
                 strokeColor: "transparent"
                 PathSvg {
-                    path: skin.look.has("ink") ? Shapes.speckles(skin.width, skin.height,
-                        Math.round(skin.span / 30) + 5, skin.seed + 47, skin.look.px(9), skin.look.k) : "M 0 0"
+                    path: skin.look.has("ink") ? inkLayer.spatter(30, 5, 47) : "M 0 0"
                 }
             }
         }
