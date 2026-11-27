@@ -49,3 +49,8 @@ Source files (in `../art-concept/galdr/`): `tokens/tokens.json` (T),
 
 `decor` is `brackets ruler runes` and `decorGlyphs` is `ᚷᚨᛚᛞᚱ`, from
 GALDR.md 6.1 "Panel edge details". Replaces the earlier empty values.
+
+## Owner change (2026-11-27): no card border
+
+`borderWidth` is 0, overriding the earlier value.
+`glow` is 0, overriding 0.35: the halo read as a border.

@@ -6,9 +6,9 @@ QtObject {
     readonly property string id: "shizuka"
     readonly property string name: "Shizuka"
 
-    readonly property int radius: 8
+    readonly property int radius: 20
     readonly property int radiusSmall: 24
-    readonly property int borderWidth: 1
+    readonly property int borderWidth: 0
     readonly property int shadowLevel: 0
 
     readonly property int padding: 32

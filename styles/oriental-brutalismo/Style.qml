@@ -8,7 +8,7 @@ QtObject {
 
     readonly property int radius: 4
     readonly property int radiusSmall: 4
-    readonly property int borderWidth: 1
+    readonly property int borderWidth: 0
     readonly property int shadowLevel: 2
 
     readonly property int padding: 28

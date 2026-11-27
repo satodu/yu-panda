@@ -56,3 +56,8 @@ Sources, relative to `art-concept/shizuka/`: `tokens/tokens.json` (T),
 `shape` is `rect`, `edgeRoughness` 0 and `radius` 8: the brush edge read as
 broken. This overrides the concept's radius 40 and the earlier values above.
 The ink indicator, decorations and `settle` motion are unchanged.
+
+## Owner change (2026-11-27): no card border
+
+`borderWidth` is 0, overriding the earlier value.
+`radius` is 20, overriding 8.

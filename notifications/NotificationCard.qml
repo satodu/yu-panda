@@ -371,7 +371,7 @@ Rectangle {
                 GradientStop { position: 0.55; color: card.surfaceColor }
             }
             strokeColor: card.lineColor
-            strokeWidth: Math.max(1, card.borderW)
+            strokeWidth: card.borderW > 0 ? card.borderW : -1
             joinStyle: ShapePath.MiterJoin
             PathSvg { path: card.isChamfer ? card.chamferPath(card.width, card.height, card.shapeInset) : "" }
         }
@@ -393,7 +393,7 @@ Rectangle {
         ShapePath {
             fillColor: card.surfaceColor
             strokeColor: Qt.rgba(card.lineColor.r, card.lineColor.g, card.lineColor.b, 0.55)
-            strokeWidth: Math.max(1, card.borderW)
+            strokeWidth: card.borderW > 0 ? card.borderW : -1
             PathSvg { path: card.isInk ? card.inkPath(card.width, card.height, card.cornerRadius * 0.6, card.inkAmp(14), card.inkSeed) : "" }
         }
     }
@@ -432,7 +432,7 @@ Rectangle {
         ShapePath {
             fillColor: Qt.rgba(card.secondary.r, card.secondary.g, card.secondary.b, 0.15)
             strokeColor: "transparent"
-            PathSvg { path: card.hasDecor("ink") ? card.washPath(card.width * 0.80, card.height * 0.60, card.width * 0.24, card.height * 0.34, card.inkSeed + 11) : "" }
+            PathSvg { path: card.hasDecor("ink") ? card.washPath(card.width * 0.75, card.height * 0.58, card.width * 0.22, card.height * 0.34, card.inkSeed + 11) : "" }
         }
         ShapePath {
             fillColor: Qt.rgba(card.secondary.r, card.secondary.g, card.secondary.b, 0.11)
@@ -451,12 +451,12 @@ Rectangle {
         ShapePath {
             fillColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.30)
             strokeColor: "transparent"
-            PathSvg { path: card.hasDecor("ink") ? card.specklePath(card.width, card.height, 9, card.inkSeed + 31, 6 * card.us) : "" }
+            PathSvg { path: card.hasDecor("ink") ? card.specklePath(card.width, card.height, 9, card.inkSeed + 31, 8 * card.us) : "" }
         }
         ShapePath {
             fillColor: Qt.rgba(card.secondary.r, card.secondary.g, card.secondary.b, 0.38)
             strokeColor: "transparent"
-            PathSvg { path: card.hasDecor("ink") ? card.specklePath(card.width, card.height, 14, card.inkSeed + 47, 6 * card.us) : "" }
+            PathSvg { path: card.hasDecor("ink") ? card.specklePath(card.width, card.height, 14, card.inkSeed + 47, 8 * card.us) : "" }
         }
     }
 
@@ -984,12 +984,12 @@ Rectangle {
     }
 
     // Countdown, by the style's indicator. "bar": a straight rule on the bottom
-    // edge that drains left to right, as thick as the style's border plus 2
-    // when it casts a shadow. Any other value: the accent traces the rounded
+    // edge that drains left to right, 3px when the style casts a shadow, else
+    // 2px. Any other value: the accent traces the rounded
     // border and recedes clockwise from the top.
     readonly property bool inkIndicator: card.st.indicator === "ink"
     readonly property bool barIndicator: !card.inkIndicator && (card.st.indicator === "bar" || card.isChamfer)
-    readonly property real indicatorW: Math.max(1, card.st.borderWidth + (card.st.shadowLevel > 0 ? 2 : 1)) * card.us
+    readonly property real indicatorW: (card.st.shadowLevel > 0 ? 3 : 2) * card.us
     // On a chamfered card the bar stays between the bottom corner cuts.
     readonly property real barLeft: card.isChamfer ? card.chamferPx : 0
     readonly property real barRight: card.isChamfer && !card.diagonalCuts ? card.width - card.chamferPx : card.width

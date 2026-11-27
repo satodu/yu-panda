@@ -38,3 +38,7 @@ Source dir: `../art-concept/oriental-brutalismo/`. `tokens.json` = `tokens/token
 
 ## Stage 3 decoration
 `decor` "hanko halftone marks": Hanko per master 7.9 (2x2 of 間/禅, -3 degrees, primary border, soft fill; scaled to 28px, low alpha), halftone dots ("dot matrix grid", MANUAL ornaments) top right, `+` crosses in the corners. `secondaryRole` `secondary`, `decorGlyphs` "間禅". The seal sits behind the text at bottom right and can pass under the last line or a button corner; alpha tuned by eye.
+
+## Owner change (2026-11-27): no card border
+
+`borderWidth` is 0, overriding the earlier value.
