@@ -46,7 +46,7 @@ motion rows at the end.) Values are numbers or strings, never colours.
 | `chamferSize` | int | cut length in px along each edge; 0 when `shape` is not `chamfer` |
 | `chamferCorners` | string | which corners are cut: `all` or `diagonal` (top right and bottom left only); ignored unless `shape` is `chamfer` |
 | `edgeRoughness` | real | 0..1 irregularity of the edge for `shape` `ink`; 0 means a clean edge |
-| `motionKind` | string | entrance and state-change character: `cut` (hard mask wipe, no fade), `settle` (slow blur to sharp with a small slide), `bloom` (grow outward from a point) |
+| `motionKind` | string | entrance and state-change character: `cut` (hard mask wipe, no fade), `settle` (slow blur to sharp with a small slide), `bloom` (grow outward from a point); `facet`: 45-degree wipe plus one light bar |
 | `glow` | real | 0..1 accent glow strength drawn with the accent role at low alpha; 0 means none |
 | `decor` | string | space-separated decoration tokens drawn static under the text, `""` none: `hanko` (red seal, needs `decorGlyphs`), `halftone` (equal-dot matrix), `marks` (corner registration crosses), `ink` (secondary-colour wash, sumi spatter, ghost glyphs), `brackets` (corner targeting brackets), `ruler` (14-tick top ruler), `runes` (rune tag, needs `decorGlyphs`) |
 | `secondaryRole` | string | Material scheme key (for `Tokens.role()`) for the secondary decoration colour (ink wash, dots, marks), e.g. `secondary` |

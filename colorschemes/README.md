@@ -60,3 +60,8 @@ colours, so the extra ones are muted and derived.
   `#E4DFD0` text, lighter primary). The primary is `#C8695B`, light enough for
   4.5:1 with ink on it. In the light block the primary reaches 4.35:1 on the
   paper, which the concept limits to large text.
+
+## Shizuka is always paper
+
+Owner change (2026-11-27): the `dark` block of Yu Shizuka is a copy of the
+`light` block, so the washed paper white stays in both modes.

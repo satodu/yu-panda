@@ -615,11 +615,16 @@ Rectangle {
     // The popup list gives the card no enter transition; the card plays its own
     // from `reveal` 0 to 1. Only popups (compact) do this, never the history
     // panel, and never under reduced motion or motionScale 0.
-    //   cut:    diagonal mask wipe + short slide, no fade, no bounce
+    //   cut:    straight horizontal mask wipe + short slide, no fade, no bounce
+    //   facet:  45-degree wipe in place, then one light bar crosses the card
     //   settle: blur to sharp + opacity + 14px settle, 520..1200 ms
     //   bloom:  scale/opacity bloom (available, no style uses it yet)
     property real reveal: 1
-    readonly property real wipeE: card.reveal * (card.width + card.height) + 1
+    readonly property bool isCut: card.motionKind === "cut"
+    readonly property bool isFacet: card.motionKind === "facet"
+    readonly property real wipeSlant: card.isFacet ? card.height : 0
+    readonly property real wipeE: card.reveal * (card.width + card.wipeSlant) + 1
+    property real sweep: 1
     readonly property bool reduced: Motion.reduce
     readonly property bool wantsReveal: card.compact && !card.unifiedFrame && !card.reduced && card.motionK > 0
     readonly property bool revealing: card.reveal < 1
@@ -627,7 +632,8 @@ Rectangle {
     readonly property real slideDir: card.transformOrigin === Item.TopLeft ? -1 : card.transformOrigin === Item.Top ? 0 : 1
     readonly property real revealMs: card.motionKind === "settle" ? Math.min(1200, Math.max(1, Math.round(Motion.dur(520) * card.motionK)))
         : card.motionKind === "bloom" ? Math.round(Motion.dur(380) * card.motionK)
-        : Math.round(Motion.dur(260) * card.motionK)
+        : card.isFacet ? Math.round(Motion.dur(420) * card.motionK)
+        : Math.round(Motion.dur(380) * card.motionK)
 
     NumberAnimation {
         id: revealAnim
@@ -636,24 +642,33 @@ Rectangle {
         from: 0
         to: 1
         duration: Math.max(1, card.revealMs)
-        easing.type: card.motionKind === "settle" ? Easing.OutCubic : card.motionKind === "cut" ? Easing.OutQuart : Easing.OutCubic
+        easing.type: card.isCut ? Easing.OutExpo : card.isFacet ? Easing.InOutSine : Easing.OutCubic
     }
     Timer {
         // Start after first layout so the wipe geometry has a size.
         id: revealStart
         interval: 1
-        onTriggered: revealAnim.start()
+        onTriggered: {
+            revealAnim.start();
+            if (card.isFacet) sweepAnim.start();
+        }
+    }
+    SequentialAnimation {
+        id: sweepAnim
+        PauseAnimation { duration: Math.round(card.revealMs * 0.6) }
+        NumberAnimation { target: card; property: "sweep"; from: 0; to: 1; duration: Math.max(1, Math.round(Motion.dur(520) * card.motionK)); easing.type: Easing.InOutCubic }
     }
     function playReveal() {
         if (!card.wantsReveal) { card.reveal = 1; return; }
         card.reveal = 0;
+        if (card.isFacet) card.sweep = 0;
         revealStart.start();
     }
     onReadyChanged: if (card.ready) card.playReveal()
 
     transform: [
         Translate {
-            x: card.motionKind === "cut" ? card.slideDir * (1 - card.reveal) * 28 * card.us : 0
+            x: card.isCut ? card.slideDir * (1 - card.reveal) * 28 * card.us : 0
             y: card.motionKind === "settle" ? -(1 - card.reveal) * 14 * card.us : 0
         },
         Scale {
@@ -664,13 +679,13 @@ Rectangle {
         }
     ]
 
-    // Diagonal wipe mask: a 45-degree edge sweeps across (from the side the
-    // card slides in from). Only the alpha of the mask matters.
+    // Wipe mask: an edge sweeps across from the side the card enters, straight
+    // for "cut", at 45 degrees for "facet". Only the alpha of the mask matters.
     Item {
         id: wipeMask
         anchors.fill: parent
         visible: false
-        layer.enabled: card.revealing && card.motionKind === "cut"
+        layer.enabled: card.revealing && (card.isCut || card.isFacet)
         Shape {
             anchors.fill: parent
             ShapePath {
@@ -679,22 +694,45 @@ Rectangle {
                 startX: (card.slideDir >= 0) ? card.width : 0
                 startY: 0
                 PathLine { x: (card.slideDir >= 0) ? card.width - card.wipeE : card.wipeE; y: 0 }
-                PathLine { x: (card.slideDir >= 0) ? card.width - card.wipeE + card.height : card.wipeE - card.height; y: card.height }
+                PathLine { x: (card.slideDir >= 0) ? card.width - card.wipeE + card.wipeSlant : card.wipeE - card.wipeSlant; y: card.height }
                 PathLine { x: (card.slideDir >= 0) ? card.width : 0; y: card.height }
                 PathLine { x: (card.slideDir >= 0) ? card.width : 0; y: 0 }
             }
         }
     }
 
+    // Facet light bar: a 45-degree band that crosses once, kept inside the
+    // chamfered corners.
+    Shape {
+        id: sweepBar
+        z: 10
+        anchors.fill: parent
+        visible: card.isFacet && !card.unifiedFrame && card.sweep > 0 && card.sweep < 1
+        preferredRendererType: Shape.CurveRenderer
+        readonly property real band: 22 * card.us
+        readonly property real head: card.sweep * (card.width + card.height + band)
+        function clampTop(x) { return Math.max(0, Math.min(card.width - card.chamferPx, x)); }
+        function clampBottom(x) { return Math.max(card.chamferPx, Math.min(card.width, x)); }
+        ShapePath {
+            fillColor: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.22)
+            strokeColor: "transparent"
+            startX: sweepBar.clampTop(sweepBar.head - sweepBar.band); startY: 0
+            PathLine { x: sweepBar.clampTop(sweepBar.head); y: 0 }
+            PathLine { x: sweepBar.clampBottom(sweepBar.head - card.height); y: card.height }
+            PathLine { x: sweepBar.clampBottom(sweepBar.head - card.height - sweepBar.band); y: card.height }
+            PathLine { x: sweepBar.clampTop(sweepBar.head - sweepBar.band); y: 0 }
+        }
+    }
+
     layer.enabled: card.revealing && !card.unifiedFrame
     layer.effect: MultiEffect {
-        maskEnabled: card.motionKind === "cut"
+        maskEnabled: card.isCut || card.isFacet
         maskSource: wipeMask
         blurEnabled: card.motionKind === "settle"
         blurMax: 40
         blur: 1 - card.reveal
         autoPaddingEnabled: false
-        opacity: card.motionKind === "cut" ? 1 : Math.min(1, card.reveal * 1.4)
+        opacity: (card.isCut || card.isFacet) ? 1 : Math.min(1, card.reveal * 1.4)
     }
 
     Text {

@@ -27,7 +27,7 @@ QtObject {
     readonly property int chamferSize: 14
     readonly property string chamferCorners: "diagonal"
     readonly property real edgeRoughness: 0
-    readonly property string motionKind: "cut"
+    readonly property string motionKind: "facet"
     readonly property real glow: 0
 
     // Decoration (see docs/TASKS.md, Style contract). Tokens, never colours.

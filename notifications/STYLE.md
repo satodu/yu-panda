@@ -204,3 +204,4 @@ These override earlier sections where they differ.
 - Oriental Brutalismo dot matrix: equal dots, one alpha.
 - Galdr: `brackets`, `ruler` and `runes` decor tokens (GALDR.md 6.1).
 - No card border in any style (`borderWidth` 0); Shizuka radius 20.
+- Motion: `cut` is a straight horizontal wipe; Galdr uses `facet` (45-degree wipe, then one light bar).

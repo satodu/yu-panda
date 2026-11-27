@@ -54,3 +54,4 @@ GALDR.md 6.1 "Panel edge details". Replaces the earlier empty values.
 
 `borderWidth` is 0, overriding the earlier value.
 `glow` is 0, overriding 0.35: the halo read as a border.
+`motionKind` is `facet` (owner change, 2026-11-27), overriding `cut`.
