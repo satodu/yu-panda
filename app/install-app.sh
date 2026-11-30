@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the "Yu Panda" menu entry, pointing at this repo's app.
+# Install the "Yu Settings" menu entry, pointing at this repo's app.
 # The app is not copied: if the repo moves, run this again.
 #
 # Usage: install-app.sh [--dry-run] [--target <applications-dir>]
@@ -23,6 +23,18 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+# The notification preview draws the real card, which uses the shell's
+# MaterialIcon. It lives outside the repo, so the link is made here.
+icon="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/shell/components/MaterialIcon.qml"
+link="$here/preview/components/MaterialIcon.qml"
+if [ "$dry" -eq 1 ]; then
+  echo "would link $link -> $icon"
+elif [ -f "$icon" ]; then
+  ln -sfn "$icon" "$link"
+else
+  echo "install-app.sh: no $icon; the notification preview stays unavailable" >&2
+fi
+
 qml="$here/shell.qml"
 [ -f "$qml" ] || { echo "install-app.sh: not found: $qml" >&2; exit 1; }
 case "$qml" in
@@ -40,8 +52,9 @@ exec_arg() {
 entry="[Desktop Entry]
 Type=Application
 Version=1.0
-Name=Yu Panda
-Comment=Estilo e cores das notificações
+Name=Yu Settings
+Comment=Yu Panda style and the options of the launcher, dock, top bar and notifications
+Comment[pt_BR]=Estilo do Yu Panda e opções do launcher, da dock, da barra superior e das notificações
 Exec=qs -n -p $(exec_arg "$qml")
 Icon=preferences-desktop-theme
 Terminal=false
