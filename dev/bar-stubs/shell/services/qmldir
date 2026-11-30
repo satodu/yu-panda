@@ -1,0 +1,20 @@
+module shell.services
+singleton Act Act.qml
+singleton ShellState ShellState.qml
+singleton Media Media.qml
+singleton Weather Weather.qml
+singleton Audio Audio.qml
+singleton Network Network.qml
+singleton Sysinfo Sysinfo.qml
+singleton BluetoothPower BluetoothPower.qml
+singleton BluetoothDiscovery BluetoothDiscovery.qml
+singleton BtLink BtLink.qml
+singleton Notifs Notifs.qml
+singleton Flags Flags.qml
+singleton Session Session.qml
+singleton SessionActions SessionActions.qml
+singleton AppLaunch AppLaunch.qml
+singleton StubWm StubWm.qml
+singleton StubSpawn StubSpawn.qml
+singleton Events Events.qml
+singleton Holidays Holidays.qml

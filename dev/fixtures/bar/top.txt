@@ -1,0 +1,7 @@
+top - 21:40:00 up  4:12,  1 user,  load average: 0.40, 0.31, 0.28
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+    101 user      20   0   12.0g   2.1g 120000 S  83.2   6.5   4:00.10 firefox
+    102 user      20   0    4.0g 840.0m  90000 S  48.0   2.6   1:10.00 figcraft
+    103 user      20   0    1.2g 194560  40000 S  12.8   0.6   0:20.00 ghostty
+    104 user      20   0    9000   4000   3000 R   2.0   0.0   0:00.10 top
