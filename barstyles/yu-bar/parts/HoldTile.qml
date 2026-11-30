@@ -297,8 +297,8 @@ Item {
                 line: 1.5
             }
             // split in two, drifting apart
-            property real split: 0
-            NumberAnimation on split { running: root.done && root.look.galdr; from: 0; to: 1; duration: 420; easing.type: Easing.OutBack }
+            property real split: root.calm ? 1 : 0
+            NumberAnimation on split { running: root.done && root.look.galdr && !root.calm; from: 0; to: 1; duration: 420; easing.type: Easing.OutBack }
             Mark {
                 visible: root.done
                 x: -9 * ring.split
@@ -320,7 +320,7 @@ Item {
             x: -120 + (face.width + 120) * light.t
             d: "M70 0H140L70 " + face.height + "H0Z"
             fill: root.look.alpha(root.look.text, 0.35)
-            NumberAnimation on t { running: root.done && root.look.galdr; from: 0; to: 1; duration: 550; easing.type: Easing.InOutCubic }
+            NumberAnimation on t { running: root.done && root.look.galdr && !root.calm; from: 0; to: 1; duration: 550; easing.type: Easing.InOutCubic }
         }
 
         // ink: the circle being brushed
@@ -407,7 +407,7 @@ Item {
             y: 26
             width: 124
             height: 124
-            NumberAnimation on scale { running: root.done && root.look.brutal; from: 1.6; to: 1; duration: 200; easing.type: Easing.InCubic }
+            NumberAnimation on scale { running: root.done && root.look.brutal && !root.calm; from: 1.6; to: 1; duration: 200; easing.type: Easing.InCubic }
             Rectangle { x: 6; y: 6; width: parent.width; height: parent.height; color: root.look.shade }
             Rectangle { anchors.fill: parent; color: root.look.text }
             Rectangle {
@@ -433,7 +433,7 @@ Item {
             y: 14
             width: 160
             height: 160
-            NumberAnimation on scale { running: root.done && root.look.ink; from: 0.4; to: 1; duration: 450; easing.type: Easing.OutCubic }
+            NumberAnimation on scale { running: root.done && root.look.ink && !root.calm; from: 0.4; to: 1; duration: 450; easing.type: Easing.OutCubic }
             Mark {
                 d: root.look.ink && root.done ? Draw.blob(80, 80, 72, 12, 0.2) + Draw.circle(12, 40, 5)
                     + Draw.circle(150, 122, 7) + Draw.circle(140, 18, 3) : ""

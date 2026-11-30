@@ -25,6 +25,9 @@ for old, new in (("property var wm: Wm\n", "property var wm: StubWm\n"),
                  # is the file chooser
                  ('property var phoneCommand: ["bash", decodeURIComponent(\n        String(Qt.resolvedUrl("bin/kde-poll.sh")).replace("file://", ""))]\n',
                   'property var phoneCommand: ["sh", "-c", "cat \\"$YU_PHONE\\""]\n'),
+                 # never the machine's own batteries
+                 ('property var powerDevices: UPower.devices ? UPower.devices.values : []\n',
+                  'property var powerDevices: [{ kind: "Mouse", model: "Example Mouse", percentage: 0.52 },\n        { kind: "Keyboard", model: "Example Keys", percentage: 0.9 }]\n'),
                  ('property var fileCommand: ["zenity", "--file-selection", "--multiple", "--separator=\\n"]\n',
                   'property var fileCommand: ["echo", "/tmp/a photo.jpg"]\n')):
     assert s.count(old) == 1, old

@@ -16,16 +16,23 @@ Item {
     // how far the plate stays from the bar's edges
     property real rim: look.px(5)
     signal activated()
+    signal secondary()
     signal wheeled(int direction)
+    // the pointer arrived, before the panel is told
+    signal entered()
 
     default property alias content: holder.data
-    readonly property bool lit: root.highlight && (pointer.hovered
-        || (root.panel !== "" && root.desk.controller.open === root.panel))
+    // this item's panel is open; items that share a panel say which one it is for
+    property bool marked: root.panel !== "" && root.desk.controller.open === root.panel
+    readonly property bool lit: root.highlight && (pointer.hovered || root.marked)
 
     implicitWidth: holder.childrenRect.width + root.pad * 2
     implicitHeight: parent ? parent.height : look.px(48)
 
     onVisibleChanged: if (!visible && root.panel) root.desk.controller.remove(root.panel)
+    // taken off the bar: its panel goes with it
+    Component.onDestruction: if (root.panel && root.desk && root.desk.controller.target === root)
+        root.desk.controller.remove(root.panel)
 
     // 0 at rest, 1 lit. Only the plate and the mark under the item move; the
     // item's text stays put, so it stays sharp.
@@ -62,17 +69,22 @@ Item {
         onHoveredChanged: {
             if (!root.panel)
                 return;
-            if (hovered)
+            if (hovered) {
+                root.entered();
                 root.desk.controller.enter(root.panel, root);
+            }
             else
-                root.desk.controller.leave(root.panel);
+                root.desk.controller.leave(root.panel, root);
         }
     }
     MouseArea {
         id: press
         anchors.fill: parent
-        onClicked: {
-            if (root.acts)
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton)
+                root.secondary();
+            else if (root.acts)
                 root.activated();
             else
                 root.desk.controller.click(root.panel, root);

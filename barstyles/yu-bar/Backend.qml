@@ -1,11 +1,15 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import Ryoku.Ui.Singletons
 import shell.services
+import "styles"
 import "lib/format.js" as Format
 import "lib/calendar.js" as Calendar
 import "lib/phone.js" as Phone
+import "lib/tray.js" as TrayList
+import "lib/battery.js" as Batteries
 import "lib/system.js" as System
 import "lib/workspaces.js" as Spaces
 
@@ -29,7 +33,9 @@ Item {
     readonly property var slice: root.screen ? ShellState.forScreen(root.screen) : null
     readonly property bool revealed: root.slice ? root.slice.barRevealed : true
     readonly property bool covered: root.screenName !== "" && root.wm.outputHasFullscreen(root.screenName)
-    readonly property bool live: root.revealed && !root.covered
+    // the Super+Escape panel shows over a hidden bar or a full screen window
+    property bool alwaysLive: false
+    readonly property bool live: root.alwaysLive || (root.revealed && !root.covered)
 
     // ── claims ──────────────────────────────────────────────────────────
     property var claims: ({})
@@ -47,7 +53,9 @@ Item {
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     // ── workspaces and windows ──────────────────────────────────────────
-    readonly property var workspaces: Spaces.slots(root.wm.workspaces, root.screenName)
+    // empty workspaces are shown up to this number
+    property int workspaceCount: 5
+    readonly property var workspaces: Spaces.slots(root.wm.workspaces, root.screenName, root.workspaceCount)
     readonly property var activeWorkspace: Spaces.active(root.workspaces)
 
     function focusWorkspace(id) { root.wm.focusWorkspace(id); }
@@ -122,9 +130,14 @@ Item {
     function closeWindow(id) { root.wm.closeWindow(id); }
 
     // ── media ───────────────────────────────────────────────────────────
-    readonly property var player: Media.player
-    readonly property bool mediaPresent: Media.present
-    readonly property bool playing: Media.playing
+    // the shell's pick, or the source the user fixed
+    readonly property var player: MediaSource.player
+    readonly property bool mediaPresent: MediaSource.present
+    readonly property bool playing: MediaSource.playing
+    readonly property var mediaSources: MediaSource.options
+    readonly property bool severalSources: MediaSource.several
+    readonly property string mediaSource: MediaSource.selected
+    function selectMediaSource(key) { MediaSource.select(key); }
     readonly property string trackTitle: root.player ? String(root.player.trackTitle || "") : ""
     readonly property string trackArtist: root.player ? String(root.player.trackArtist || "") : ""
     readonly property string trackAlbum: root.player ? String(root.player.trackAlbum || "") : ""
@@ -139,7 +152,7 @@ Item {
     readonly property bool playerHasVolume: !!(root.player && root.player.volumeSupported)
     readonly property real mediaVolume: root.playerHasVolume ? root.player.volume : root.volume
 
-    function playPause() { Media.toggle(); }
+    function playPause() { MediaSource.toggle(); }
     function nextTrack() { if (root.canNext) root.player.next(); }
     function previousTrack() { if (root.canPrevious) root.player.previous(); }
     function seek(fraction) {
@@ -346,6 +359,15 @@ Item {
     }
     function phoneApp() { root.spawn.run(["kdeconnect-app"]); }
 
+    // ── system tray: Ryoku's own service ────────────────────────────────
+    readonly property var trayItems: Tray.items
+    function trayEntry(service) { return TrayList.find(root.trayItems, service); }
+    function trayActivate(service) { Tray.activate(service, 0, 0); }
+    function trayContextMenu(service) { Tray.contextMenu(service, 0, 0); }
+    function trayScroll(service, direction) { Tray.scroll(service, direction * 120, "vertical"); }
+    function trayAboutToShow(service) { Tray.aboutToShow(service); }
+    function trayMenuEvent(service, id) { Tray.menuEvent(service, id); }
+
     // ── sound ───────────────────────────────────────────────────────────
     readonly property var sink: Audio.sink
     readonly property var source: Audio.source
@@ -392,6 +414,105 @@ Item {
         if (root.hasInput)
             root.source.audio.muted = mute;
     }
+
+    // ── batteries: the laptop's and the wireless devices', from UPower ───
+    property var powerDevices: UPower.devices ? UPower.devices.values : []
+    // "all", "laptop" or "wireless"
+    property string batteryScope: "all"
+    readonly property var batteries: root.allBatteries.filter(b => root.batteryScope === "all"
+        || b.laptop === (root.batteryScope === "laptop"))
+    readonly property var allBatteries: Batteries.list((root.powerDevices || []).map(d => ({
+        kind: d.kind !== undefined ? d.kind : UPowerDeviceType.toString(d.type), name: String(d.model || ""),
+        level: d.percentage, present: d.isPresent !== false, laptop: d.isLaptopBattery === true,
+        charging: d.state === UPowerDeviceState.Charging
+    })))
+
+    // ── brightness: the laptop panel and the monitors that answer DDC ───
+    // The monitors are asked only while a view wants them, or for a moment
+    // after the wheel.
+    QtObject { id: lightOwner }
+    Timer { id: lightLinger; interval: 4000 }
+    readonly property bool lightWanted: root.watched("brightness") || lightLinger.running
+    onLightWantedChanged: {
+        if (root.lightWanted) {
+            Devices.startProbes(lightOwner);
+            root.readLights();
+        } else {
+            Devices.stopProbes(lightOwner);
+            root.lightSteps = 0;
+        }
+    }
+    function readLights() { (Devices.ddcMonitors || []).forEach(m => Devices.readBrightness(m.bus)); }
+    Connections {
+        target: Devices
+        function onDdcMonitorsChanged() { if (root.lightWanted) root.readLights(); }
+    }
+    function modelOf(connector) {
+        const found = Array.from(Quickshell.screens).find(s => s.name === connector);
+        return found ? String(found.model || "") : "";
+    }
+    readonly property bool lightsProbed: Devices.displaysProbed
+    // value 0 to 1, or -1 while the monitor has not answered
+    readonly property var lights: {
+        const list = [];
+        if (Devices.backlightAvailable)
+            list.push({ key: "panel", connector: "", name: "", failed: false,
+                value: Devices.backlightPct / 100 });
+        (Devices.ddcMonitors || []).forEach(m => {
+            const level = Devices.ddcLevels[m.bus];
+            list.push({ key: String(m.bus), connector: String(m.label), name: root.modelOf(m.label),
+                failed: level === undefined && Devices.ddcSettled[m.bus] === true,
+                value: level === undefined ? -1 : level / 100 });
+        });
+        return list;
+    }
+    // this monitor's own; a laptop panel or the only screen otherwise
+    readonly property var ownLight: root.lights.find(l => l.connector === root.screenName)
+        || root.lights.find(l => l.key === "panel") || (root.lights.length === 1 ? root.lights[0] : null)
+    // never fully dark
+    function setBrightness(key, value) {
+        const percent = Math.max(5, Math.min(100, Math.round(value * 100)));
+        if (key === "panel")
+            Devices.setBacklight(percent);
+        else
+            Devices.setBrightness(key, percent);
+    }
+    // wheel notches wait for the first answer of the monitor
+    property int lightSteps: 0
+    function stepBrightness(direction) {
+        lightLinger.restart();
+        root.lightSteps += direction;
+        root.applySteps();
+    }
+    function applySteps() {
+        const light = root.ownLight;
+        const steps = root.lightSteps;
+        if (steps === 0 || !light || light.value < 0)
+            return;
+        root.lightSteps = 0;
+        root.setBrightness(light.key, light.value + steps * 0.05);
+    }
+    // later, so the new level is not written while the list is still changing
+    onOwnLightChanged: Qt.callLater(root.applySteps)
+
+    // ── the desktop's switches: Ryoku's own ─────────────────────────────
+    readonly property bool nightOn: Nightlight.on
+    readonly property int nightKelvin: Nightlight.temperature
+    function toggleNight() { Nightlight.toggle(); }
+    function setNightKelvin(kelvin) { Nightlight.setTemperature(kelvin); }
+    readonly property bool keepAwake: Flags.keepAwake
+    function setKeepAwake(on) { Flags.keepAwake = on; }
+    readonly property bool gameMode: Flags.gameMode
+    function setGameMode(on) { Flags.gameMode = on; }
+    // the tool of the Print key, once the menu has left the screen
+    property var captureCommand: ["ryoku-cmd-ryoshot"]
+    Timer {
+        id: shutter
+        interval: 450
+        onTriggered: root.spawn.run(root.captureCommand)
+    }
+    function captureArea() { shutter.restart(); }
+    function openHub() { root.spawn.run(["ryoku-shell", "settings"]); }
 
     // ── bluetooth ───────────────────────────────────────────────────────
     readonly property bool bluetoothAvailable: BluetoothPower.available
@@ -537,7 +658,16 @@ Item {
     // Yu Settings, installed by app/install-app.sh
     readonly property string settingsId: "yu-panda"
     readonly property bool hasSettings: root.entryById(root.settingsId) !== null
-    function openSettings() { root.launchApp(root.settingsId); }
+    // The app runs once (`qs -n`): launching it again does nothing, so a window
+    // already open, perhaps on another workspace, is brought up instead.
+    function openSettings() {
+        const open = (root.wm.windows || []).find(w => String(w.appId) === "org.quickshell"
+            && String(w.title) === "Yu Settings");
+        if (open)
+            root.wm.focusWindow(open.id);
+        else
+            root.launchApp(root.settingsId);
+    }
 
     // a claim made while this item was being built raises no change signal
     Component.onCompleted: if (root.sampling) Sysinfo.setActive(root, true)

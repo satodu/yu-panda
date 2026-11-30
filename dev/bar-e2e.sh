@@ -79,7 +79,7 @@ ShellRoot {
 }
 QML
   log="$work/$style.log"
-  YU_STYLE="$style" YU_TOP="$here/dev/fixtures/bar/top.txt" bar_run "$work" "$log" 90
+  YU_STYLE="$style" YU_TOP="$here/dev/fixtures/bar/top.txt" bar_run "$work" "$log" 130
   echo "== $style"
   clean="$(sed 's/\x1b\[[0-9;]*m//g' "$log")"
   grep -c 'E2E ok' <<<"$clean" | sed 's/$/ checks passed/' || true

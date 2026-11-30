@@ -12,9 +12,12 @@ singleton BtLink BtLink.qml
 singleton Notifs Notifs.qml
 singleton Flags Flags.qml
 singleton Session Session.qml
+singleton Tray Tray.qml
 singleton SessionActions SessionActions.qml
 singleton AppLaunch AppLaunch.qml
 singleton StubWm StubWm.qml
 singleton StubSpawn StubSpawn.qml
 singleton Events Events.qml
 singleton Holidays Holidays.qml
+singleton Devices Devices.qml
+singleton Nightlight Nightlight.qml

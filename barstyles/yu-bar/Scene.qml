@@ -26,6 +26,7 @@ PanelWindow {
     mask: Region {
         Region { item: desk.stripMask }
         Region { item: desk.leftMask }
+        Region { item: desk.beforeMask }
         Region { item: desk.centerMask }
         Region { item: desk.mediaMask }
         Region { item: desk.statusMask }

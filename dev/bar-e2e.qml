@@ -4,6 +4,7 @@ import QtQuick
 import QtTest
 import Quickshell
 import Quickshell.Io
+import "styles"
 import shell.services
 
 // Driven by dev/bar-e2e.sh: uses the bar with the pointer and the keyboard, the
@@ -23,6 +24,29 @@ Item {
     readonly property string other: driver.style === "galdr" ? "shizuka" : "galdr"
 
     TestCase { id: input; name: "e2e"; when: false }
+    // two other players on the bus
+    component Player: QtObject {
+        property string dbusName
+        property string identity
+        property string trackTitle
+        property string trackArtist: "Someone"
+        property string trackAlbum: ""
+        property string trackArtUrl: ""
+        property bool isPlaying: false
+        property bool canTogglePlaying: true
+        property bool canGoNext: false
+        property bool canGoPrevious: false
+        property bool canSeek: false
+        property bool canControl: true
+        property bool volumeSupported: false
+        property real volume: 1
+        property real length: 100
+        property real position: 10
+        property int toggles: 0
+        function togglePlaying() { toggles++; }
+    }
+    Player { id: browser; dbusName: "org.mpris.MediaPlayer2.firefox.1"; identity: "Firefox"; trackTitle: "A video" }
+    Player { id: music; dbusName: "org.mpris.MediaPlayer2.spotify"; identity: "Spotify"; trackTitle: "A song" }
     FileView { id: writer; blockWrites: true; printErrors: false }
     function write(name, value) {
         writer.path = driver.config + "/" + name;
@@ -325,6 +349,167 @@ Item {
         s(100, () => driver.check("clear all clears", driver.did("clearAll")
             && driver.facts.notifications.length === 0 && driver.hover.open === "notifications"));
 
+        // ── the source of the sound ─────────────────────────────────────
+        s(100, () => {
+            MediaSource.all = [music];
+            driver.pinned("media", "mediaTitle");
+        });
+        s(600, () => {
+            driver.check("one player needs no choice", driver.find(driver.desk, "sources") === null);
+            MediaSource.all = [music, browser];
+        });
+        s(600, () => {
+            driver.check("two players can be chosen from", driver.find(driver.desk, "source-2") !== null
+                && driver.facts.mediaSource === "");
+            driver.click("source-2");
+        });
+        s(500, () => {
+            driver.check("the bar shows the chosen one", driver.facts.trackTitle === "A video"
+                && driver.item("mediaTitle").text === "A video" && driver.facts.mediaSource === browser.dbusName);
+            driver.mark();
+            driver.click("playPause");
+        });
+        s(200, () => {
+            driver.check("and its button drives that one", browser.toggles === 1 && !driver.did("playPause"));
+            // a browser comes back under a new bus name
+            browser.dbusName = "org.mpris.MediaPlayer2.firefox.2";
+        });
+        s(300, () => {
+            driver.check("the choice follows the player by name", driver.facts.trackTitle === "A video");
+            MediaSource.all = [music];
+        });
+        s(300, () => {
+            driver.check("without it the shell picks again", driver.facts.mediaSource === ""
+                && driver.facts.trackTitle === "Officially Missing You");
+            MediaSource.all = [music, browser];
+        });
+        s(300, () => {
+            driver.check("and it takes over when it returns", driver.facts.trackTitle === "A video");
+            driver.click("source-0");
+        });
+        s(400, () => {
+            driver.check("Auto gives the choice back", driver.facts.mediaSource === ""
+                && driver.facts.trackTitle === "Officially Missing You");
+            driver.mark();
+            driver.click("playPause");
+        });
+        s(200, () => {
+            driver.check("through the shell's own control", driver.did("playPause"));
+            MediaSource.all = [];
+            driver.hover.close();
+        });
+
+        // ── system tray ─────────────────────────────────────────────────
+        s(100, () => {
+            driver.hover.close();
+            driver.check("the apps stand on the bar", driver.find(driver.desk, "tray-app1") !== null
+                && driver.find(driver.desk, "tray-chat_status_icon_1") !== null
+                && driver.find(driver.desk, "trayArrow") === null);
+            driver.mark();
+            driver.click("tray-app1");
+        });
+        s(300, () => {
+            driver.check("a click opens the app", driver.did("tray activate :1.1/StatusNotifierItem")
+                && driver.hover.open === "");
+            driver.mark();
+            driver.wheel("tray-app2", true);
+            driver.check("the wheel is passed on", driver.did("tray scroll :1.2/StatusNotifierItem 120"));
+            driver.away();
+        });
+        s(300, () => driver.over("tray-app1"));
+        s(700, () => {
+            driver.check("resting on one names it", driver.hover.open === "traytip"
+                && driver.item("trayTipName").text === "App 1" && !driver.hover.pinned);
+            driver.over("tray-app2");
+        });
+        s(500, () => {
+            driver.check("the tip follows to the next", driver.item("trayTipName").text === "App 2");
+            const it = driver.item("tray-app2");
+            input.mouseClick(it, it.width / 2, it.height / 2, Qt.RightButton);
+        });
+        s(600, () => {
+            driver.check("a right click opens its menu, pinned", driver.hover.open === "traymenu" && driver.hover.pinned
+                && driver.item("trayMenuName").text.toLowerCase() === "app 2"
+                && driver.find(driver.desk, "menu-1") !== null && driver.find(driver.desk, "menu-5") === null
+                && driver.find(driver.desk, "menu-4") === null);
+            driver.mark();
+            driver.click("menu-3");
+        });
+        s(300, () => {
+            driver.check("a submenu opens in place", driver.find(driver.desk, "menu-4") !== null
+                && driver.hover.open === "traymenu");
+            const it = driver.item("tray-app1");
+            input.mouseClick(it, it.width / 2, it.height / 2, Qt.RightButton);
+        });
+        s(500, () => {
+            driver.check("another app's menu takes its place", driver.hover.open === "traymenu"
+                && driver.item("trayMenuName").text.toLowerCase() === "app 1");
+            driver.mark();
+            driver.key(Qt.Key_Down);
+            driver.key(Qt.Key_Down);
+            driver.key(Qt.Key_Down);
+            driver.key(Qt.Key_Return);
+        });
+        s(300, () => {
+            driver.check("keys choose an entry and it closes", driver.did("tray menu :1.1/StatusNotifierItem 6")
+                && driver.hover.open === "");
+            driver.mark();
+            const it = driver.item("tray-chat_status_icon_1");
+            input.mouseClick(it, it.width / 2, it.height / 2, Qt.RightButton);
+        });
+        s(300, () => {
+            driver.check("an app without a menu shows its own", driver.did("tray context :1.3/StatusNotifierItem")
+                && driver.hover.open === "");
+            const many = [];
+            for (let i = 1; i <= 8; i++)
+                many.push(Tray.app(i, i === 7 ? { status: "NeedsAttention" } : null));
+            Tray.items = many;
+        });
+        s(500, () => {
+            const arrow = driver.item("trayArrow");
+            driver.check("five on the bar, then the arrow", driver.find(driver.desk, "tray-app5") !== null
+                && driver.find(driver.desk, "tray-app6") === null && driver.item("trayCount").text === "+3" && arrow.alert);
+            driver.pinned("tray", "trayArrow");
+        });
+        s(600, () => {
+            driver.check("the arrow shows the others", driver.find(driver.desk, "drawer-app6") !== null
+                && driver.find(driver.desk, "drawer-app8") !== null && driver.find(driver.desk, "drawer-app1") === null);
+            driver.mark();
+            driver.click("drawer-app8");
+        });
+        s(300, () => {
+            driver.check("which open from there", driver.did("tray activate :1.8/StatusNotifierItem")
+                && driver.hover.open === "");
+            driver.write("bar.json", { trayMax: 0, trayColor: "original" });
+        });
+        s(900, () => {
+            driver.check("only the arrow, if asked", driver.find(driver.desk, "tray-app1") === null
+                && driver.item("trayCount").text === "8" && driver.desk.options.trayColor === "original");
+            driver.pinned("tray", "trayArrow");
+        });
+        s(600, () => {
+            const it = driver.item("drawer-app2");
+            input.mouseClick(it, it.width / 2, it.height / 2, Qt.RightButton);
+        });
+        s(500, () => {
+            driver.check("a menu opens from the drawer too", driver.hover.open === "traymenu"
+                && driver.item("trayMenuName").text.toLowerCase() === "app 2");
+            driver.write("bar.json", { tray: false });
+        });
+        s(900, () => {
+            // the bar closes up, so the pointer may now rest on another item
+            driver.check("switched off, it leaves and closes its menu", driver.find(driver.desk, "trayArrow") === null
+                && driver.hover.open.indexOf("tray") < 0);
+            driver.away();
+            driver.write("bar.json", {});
+        });
+        s(900, () => {
+            Tray.items = [];
+        });
+        s(300, () => driver.check("an empty tray takes no room", driver.find(driver.desk, "trayRow") === null));
+        s(100, () => { Tray.items = [Tray.app(1)]; });
+        s(300, () => driver.check("and it comes back", driver.find(driver.desk, "tray-app1") !== null));
+
         // ── power ───────────────────────────────────────────────────────
         s(100, () => driver.check("opens power", driver.pinned("power", "power")));
         s(700, () => driver.hold("power-reboot"));
@@ -581,8 +766,153 @@ Item {
         });
         s(200, () => driver.check("a miniature focuses its window", driver.did("focusWindow w2")));
 
+        // ── items moved between the zones ───────────────────────────────
+        s(100, () => {
+            driver.hover.close();
+            driver.away();
+            driver.write("bar.json", { layout: { left: ["volume", "menu"], middle: ["workspaces", "clock", "stats"],
+                right: ["power", "media", "network"], hidden: ["battery", "window", "tray", "phone", "bluetooth",
+                    "notifications", "settings"] }, statsShow: "cpu", volumePercent: false });
+        });
+        s(900, () => {
+            const x = name => driver.item(name).mapToItem(driver.desk, 0, 0).x;
+            driver.check("items stand in their zones, in order", x("volume") < x("menu") && x("menu") < 200
+                && x("workspaces") < x("clock") && x("clock") < x("stats") && x("power") < x("media")
+                && x("media") < x("network") && x("power") > 900);
+            const clock = driver.item("clock");
+            driver.check("the clock still holds the middle", Math.abs(x("clock") + clock.width / 2
+                - driver.desk.width / 2) < 3);
+            driver.check("hidden items are not there", ["battery", "window", "trayRow", "phone", "bluetooth",
+                "notifications", "settings"].every(n => driver.find(driver.desk, n) === null));
+            driver.check("their own options apply", driver.find(driver.desk, "memoryGauge") === null
+                && driver.find(driver.desk, "cpuGauge") !== null && driver.item("volume").value === "");
+            driver.check("a moved item still opens its panel", driver.pinned("sound", "volume"));
+        });
+        s(500, () => {
+            driver.hover.close();
+            driver.write("bar.json", { layout: { left: ["clock"], middle: ["menu"], right: ["volume"], hidden: [] } });
+        });
+        s(900, () => {
+            const x = name => driver.item(name).mapToItem(driver.desk, 0, 0).x;
+            const middle = driver.item("menu");
+            driver.check("without the clock in it, the middle is centred as a group", x("clock") < 200
+                && x("menu") > driver.desk.width * 0.3 && x("menu") < driver.desk.width * 0.6 && middle.width > 0);
+            driver.check("an item the layout does not name joins its own zone", driver.find(driver.desk, "power") !== null);
+            driver.write("bar.json", {});
+        });
+
+        // ── batteries ───────────────────────────────────────────────────
+        s(100, () => { driver.hover.close(); driver.away(); });
+        s(300, () => {
+            driver.check("the weakest battery is on the left", driver.item("batteryReadout").text === "52%");
+            driver.over("battery");
+        });
+        s(700, () => {
+            driver.check("resting on it names the devices", driver.hover.open === "battery"
+                && driver.find(driver.desk.panelFrame, "batteryName").text === "Example Mouse");
+            driver.facts.powerDevices = [];
+        });
+        s(300, () => {
+            driver.check("no battery, no item", driver.find(driver.desk, "battery") === null
+                && driver.hover.open === "");
+            driver.away();
+        });
+
+        // ── decoration ──────────────────────────────────────────────────
+        s(100, () => { driver.hover.close(); driver.click("volume"); });
+        s(900, () => {
+            const worn = driver.find(driver.desk.panelFrame, "decor");
+            driver.check("Brutalismo and Galdr decorate their panels, Shizuka keeps its wash",
+                (worn !== null) === !driver.desk.look.ink && (worn === null || worn.panel === "sound"));
+            driver.check("with a free strip under the content", driver.desk.panelFrame.foot
+                === (driver.desk.look.ink ? 0 : 34));
+            driver.hover.close();
+        });
+
+        // ── the quick menu ──────────────────────────────────────────────
+        s(100, () => { driver.hover.close(); driver.away(); });
+        s(400, () => driver.over("menu"));
+        s(600, () => {
+            driver.check("resting on the menu button opens nothing", driver.hover.open === "");
+            driver.check("no monitor is asked while it is closed", Devices.owners.length === 0);
+            driver.mark();
+            driver.click("menu");
+        });
+        s(900, () => {
+            driver.check("a click opens the menu, pinned", driver.hover.open === "menu" && driver.hover.pinned);
+            const first = driver.item("light-3"), second = driver.item("light-4");
+            driver.check("one slider a monitor, with its level", Math.abs(first.value - 0.6) < 0.001
+                && Math.abs(second.value - 0.85) < 0.001 && Devices.owners.length > 0);
+            driver.mark();
+            input.mouseClick(first, first.width - 2, first.height / 2);
+        });
+        s(200, () => {
+            driver.check("the slider sets that monitor", driver.did("brightness 3 100"));
+            driver.mark();
+            input.mouseClick(driver.item("light-4"), 1, 12);
+        });
+        s(200, () => {
+            driver.check("never fully dark", driver.did("brightness 4 5"));
+            driver.mark();
+            driver.click("tile-night");
+            driver.click("tile-dnd");
+            driver.click("tile-awake");
+            driver.click("tile-game");
+        });
+        s(900, () => {
+            driver.check("the four switches reach the desktop", driver.did("night false") && driver.did("dnd true")
+                && driver.did("keepAwake true") && driver.did("gameMode true") && driver.hover.open === "menu");
+            driver.check("and show it", driver.item("tile-awake").on && !driver.item("tile-night").on);
+            driver.click("tile-night");
+            driver.click("tile-dnd");
+            driver.click("tile-awake");
+            driver.click("tile-game");
+            driver.mark();
+            input.mouseClick(driver.item("nightWarmth"), 1, 12);
+        });
+        s(200, () => {
+            driver.check("the warmth slider sets the night light", driver.did("warmth 6500"));
+            driver.mark();
+            driver.click("tile-capture");
+        });
+        s(500, () => {
+            driver.check("capture closes the menu and opens Ryoku's screenshot tool",
+                driver.spawned("ryoku-cmd-ryoshot") && driver.hover.open === "");
+            driver.click("menu");
+        });
+        s(900, () => { driver.mark(); driver.click("tile-apps"); });
+        s(500, () => {
+            driver.check("applications opens the launcher", driver.did("launcherOpen true")
+                && driver.hover.open === "");
+            driver.facts.openLauncher();
+            driver.click("menu");
+        });
+        s(900, () => { driver.mark(); driver.click("menuHub"); });
+        s(500, () => {
+            driver.check("the settings button opens Ryoku's", driver.spawned("ryoku-shell settings")
+                && driver.hover.open === "");
+            driver.away();
+        });
+        // closed long enough for the monitors to be let go
+        s(4500, () => {
+            driver.check("the monitors are let go", Devices.owners.length === 0);
+            driver.mark();
+            driver.wheel("menu", false);
+        });
+        s(500, () => {
+            driver.check("the wheel shows the brightness by itself", driver.hover.open === "brightness"
+                && !driver.hover.pinned);
+            // one notch down from the 100% set above, once the monitor answered
+            driver.check("and steps this monitor's", driver.did("brightness 3 95"));
+            driver.away();
+        });
+        s(2100, () => {
+            driver.check("it goes by itself", driver.hover.open === "");
+            driver.write("bar.json", { leftButton: "launcher" });
+        });
+
         // ── launcher, settings, media ───────────────────────────────────
-        s(100, () => { driver.hover.close(); driver.mark(); driver.click("launcher"); });
+        s(900, () => { driver.hover.close(); driver.mark(); driver.click("launcher"); });
         s(200, () => {
             driver.check("the launcher button opens the launcher", driver.did("launcherOpen true")
                 && driver.hover.open === "");
@@ -613,6 +943,17 @@ Item {
         s(200, () => {
             if (driver.facts.hasSettings)
                 driver.check("it opens Yu Settings", driver.did("launch yu-panda") && driver.hover.open === "");
+            // already open somewhere: the same button goes to it
+            StubWm.windows = StubWm.windows.concat([{ id: "yu", appId: "org.quickshell", title: "Yu Settings",
+                workspace: "4", focusOrder: 9 }]);
+            driver.mark();
+            driver.click("settings");
+        });
+        s(200, () => {
+            if (driver.facts.hasSettings)
+                driver.check("an open Yu Settings is brought up, not started again",
+                    driver.did("focusWindow yu") && !driver.did("launch yu-panda"));
+            StubWm.windows = StubWm.windows.filter(w => w.id !== "yu");
             driver.hover.close();
             driver.mark();
             driver.click("mediaToggle");
@@ -641,6 +982,8 @@ Item {
             driver.wheel("mediaVolume", false);
         });
         s(100, () => driver.check("the media volume is the player's", driver.did("playerVolume 65")));
+
+        s(100, () => driver.write("bar.json", {}));
 
         // ── system and claims ───────────────────────────────────────────
         s(100, () => driver.check("opens system", driver.pinned("system", "stats")));
@@ -685,8 +1028,11 @@ Item {
             driver.check("and still fills the screen's width", driver.desk.view.width === driver.desk.width
                 && driver.desk.view.scale === 1);
             const music = driver.item("media"), clock = driver.item("clock");
-            driver.check("music stays clear of the clock", music.mapToItem(driver.desk, 0, 0).x
-                >= clock.mapToItem(driver.desk, clock.width, 0).x);
+            const gap = music.mapToItem(driver.desk, 0, 0).x - clock.mapToItem(driver.desk, clock.width, 0).x;
+            driver.check("music stands right after the clock", gap >= 0 && gap < 48);
+            const status = driver.item("stats");
+            driver.check("and clear of the status side", music.mapToItem(driver.desk, music.width, 0).x
+                <= status.mapToItem(driver.desk, 0, 0).x);
             driver.pinned("volume", "volume");
         });
         s(900, () => {
@@ -707,7 +1053,7 @@ Item {
         s(900, () => {
             const view = driver.desk.view;
             driver.check("the shortest bar reserves 28 px", driver.bar.exclusiveZone === 28);
-            driver.check("and every item fits inside it", ["launcher", "clock", "media", "stats", "volume", "power"]
+            driver.check("and every item fits inside it", ["menu", "clock", "media", "stats", "volume", "power"]
                 .every(n => driver.item(n).height <= 28));
             driver.write("bar.json", { showWorkspaces: false, clock: false, phone: false, bluetooth: false, network: false,
                 volume: false, notifications: false, power: false });
@@ -723,11 +1069,11 @@ Item {
         s(900, () => {
             driver.pinned("media", "mediaTitle");
             driver.write("bar.json", { windowTitle: false, media: false, stats: false, weather: false,
-                launcherButton: false, settingsButton: false });
+                leftButton: "none", settingsButton: false });
         });
         s(900, () => {
             driver.check("hiding an item closes its panel", driver.hover.open === "");
-            driver.check("every switch hides its item", ["window", "media", "stats", "launcher", "settings",
+            driver.check("every switch hides its item", ["window", "media", "stats", "menu", "launcher", "settings",
                 "clockWeather"].every(n => driver.find(driver.desk, n) === null));
             driver.check("hidden items stop their sampling", !driver.facts.sampling && Sysinfo.owners.length === 0
                 && (driver.facts.claims.position || 0) === 0);

@@ -13,6 +13,19 @@ FocusScope {
     readonly property alias view: barView
     readonly property alias panelFrame: frame
     property string hoveredWorkspace: ""
+    // the tray app the tip or the menu is about
+    property string trayService: ""
+    function openTrayMenu(service, item) {
+        desk.trayService = service;
+        const app = desk.backend.trayEntry(service);
+        // an app without a menu of its own is asked to show one itself
+        if (app && !app.menu) {
+            hover.close();
+            desk.backend.trayContextMenu(service);
+        } else {
+            hover.show("traymenu", item);
+        }
+    }
 
     readonly property bool shown: desk.backend.revealed
     readonly property bool islands: desk.options.format === "islands"
@@ -29,10 +42,13 @@ FocusScope {
     readonly property int reserve: desk.shown ? desk.barReserve : 0
 
     Binding { target: desk.look; property: "unit"; value: desk.unit }
+    Binding { target: desk.backend; property: "workspaceCount"; value: desk.options.workspaceCount }
+    Binding { target: desk.backend; property: "batteryScope"; value: desk.options.batteryScope }
 
     // the parts of the surface that take input
     readonly property Item stripMask: desk.shown && !desk.islands ? strip : nothing
     readonly property Item leftMask: desk.shown && desk.islands ? barView.leftCluster : nothing
+    readonly property Item beforeMask: desk.shown && desk.islands ? barView.beforeCluster : nothing
     readonly property Item centerMask: desk.shown && desk.islands ? barView.centerCluster : nothing
     readonly property Item mediaMask: desk.shown && desk.islands ? barView.mediaCluster : nothing
     readonly property Item statusMask: desk.shown && desk.islands ? barView.statusCluster : nothing

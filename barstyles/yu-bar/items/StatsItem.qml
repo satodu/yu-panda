@@ -6,6 +6,9 @@ import "../lib/format.js" as Format
 BarItem {
     id: root
 
+    // "both", "cpu" or "memory"
+    property string shows: "both"
+
     objectName: "stats"
     panel: "system"
     pad: look.px(12)
@@ -56,7 +59,15 @@ BarItem {
 
     Row {
         spacing: root.look.px(14)
-        Gauge { look: root.look; label: root.look.tr("CPU"); value: root.backend.cpu }
-        Gauge { look: root.look; label: root.look.tr("RAM"); value: root.backend.memory }
+        Gauge {
+            objectName: "cpuGauge"
+            visible: root.shows !== "memory"
+            look: root.look; label: root.look.tr("CPU"); value: root.backend.cpu
+        }
+        Gauge {
+            objectName: "memoryGauge"
+            visible: root.shows !== "cpu"
+            look: root.look; label: root.look.tr("RAM"); value: root.backend.memory
+        }
     }
 }

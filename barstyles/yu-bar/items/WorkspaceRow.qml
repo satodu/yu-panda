@@ -9,11 +9,14 @@ Item {
     property var backend
     property var desk
     property string model: "a"
+    // whether a workspace with windows wears its mark
+    property bool marks: true
 
     objectName: "workspaces"
     implicitWidth: row.implicitWidth
     implicitHeight: parent ? parent.height : look.px(48)
     onVisibleChanged: if (!visible) root.desk.controller.remove("workspace")
+    Component.onDestruction: if (root.desk) root.desk.controller.remove("workspace")
 
     MouseArea {
         anchors.fill: parent
@@ -47,7 +50,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     look: root.look
                     model: root.model
-                    slot: holder.slot
+                    slot: root.marks ? holder.slot : Object.assign({}, holder.slot, { occupied: false })
                     hovered: over.hovered
                 }
                 HoverHandler {

@@ -16,9 +16,11 @@ function numberOf(w) {
 }
 
 // The slots of `output`. With workspaces on several monitors only this
-// monitor's are shown. With one monitor the row is padded to five numbers, as
-// the design has it, since a window manager may only report the used ones.
-function slots(list, output) {
+// monitor's are shown. With one monitor the row is padded to `count` numbers
+// (five, as the design has it), since a window manager may only report the used
+// ones. With fewer than five asked for, empty workspaces past that are left out.
+function slots(list, output, count) {
+    var most = count > 0 ? count : MINIMUM;
     var all = [];
     var outputs = {};
     for (var i = 0; list && i < list.length; i++) {
@@ -43,7 +45,7 @@ function slots(list, output) {
     if (Object.keys(outputs).length <= 1) {
         var seen = {};
         out.forEach(function(s) { seen[s.number] = true; });
-        for (var n = 1; n <= MINIMUM; n++)
+        for (var n = 1; n <= most; n++)
             if (!seen[n])
                 out.push({ id: String(n), number: n, name: String(n), active: false, occupied: false, urgent: false });
     }
@@ -54,7 +56,10 @@ function slots(list, output) {
             return a.number ? -1 : 1;
         return a.name.localeCompare(b.name);
     });
-    return out;
+    // asked for fewer than the design's five: empty ones past that many go
+    if (most >= MINIMUM)
+        return out;
+    return out.filter(function(s, i) { return i < most || s.active || s.occupied || s.urgent; });
 }
 
 function active(list) {

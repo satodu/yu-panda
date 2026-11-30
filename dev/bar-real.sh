@@ -4,7 +4,8 @@
 # screen and cut off from the desktop (stand-in shell socket, empty session bus,
 # temporary settings), opens every panel and presses nothing. Stand-ins remain for
 # notifications (no notification server is started), audio (no PipeWire here) and
-# the window manager (it needs a Wayland compositor).
+# the window manager (it needs a Wayland compositor). The menu reads, and only
+# reads, the monitors' brightness.
 # Usage: dev/bar-real.sh [bar-dir]
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,6 +31,8 @@ done
 rm -f "$work/shell/shell.qml" "$work/shell/services/Notifs.qml" "$work/shell/services/Audio.qml"
 cp "$here/dev/bar-stubs/shell/services"/{Notifs,Audio,Act,StubWm,StubSpawn}.qml "$work/shell/services/"
 printf 'singleton %s %s.qml\n' Act Act StubWm StubWm StubSpawn StubSpawn >> "$work/shell/services/qmldir"
+# the brightness service listens to the real window manager facade for hotplug
+sed -i 's/target: Wm$/target: null/' "$work/shell/services/Devices.qml"
 cat > "$work/shell.qml" <<'QML'
 import QtQuick
 import Quickshell
@@ -47,7 +50,7 @@ ShellRoot {
         }
     }
     property var panels: ["clock", "media", "system", "sound", "bluetooth", "network", "notifications",
-        "power", "launcher", "workspace", "window", "phone"]
+        "power", "launcher", "workspace", "window", "phone", "menu", "brightness"]
     property int at: 0
     Timer {
         interval: 900; running: true; repeat: true

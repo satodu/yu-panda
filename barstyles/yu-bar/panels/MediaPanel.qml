@@ -12,6 +12,27 @@ PanelBody {
     topics: ["position"]
     spacing: 8
 
+    // which player the sound widgets show
+    Flow {
+        objectName: "sources"
+        visible: root.backend.severalSources
+        width: parent.width
+        spacing: 8
+        Repeater {
+            model: root.backend.severalSources ? root.backend.mediaSources : []
+            delegate: Button {
+                required property var modelData
+                required property int index
+                objectName: "source-" + index
+                height: 28
+                look: root.look
+                label: modelData.key === "" ? root.look.tr("Auto") : modelData.name
+                filled: root.backend.mediaSource === modelData.key
+                onClicked: root.backend.selectMediaSource(modelData.key)
+            }
+        }
+    }
+
     T {
         visible: !root.backend.mediaPresent
         width: parent.width

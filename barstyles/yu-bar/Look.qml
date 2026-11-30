@@ -53,12 +53,16 @@ QtObject {
     readonly property color surface: Tokens.role(root.style.surfaceRole, Tokens.paper)
     readonly property color text: Tokens.ink
     readonly property color muted: Tokens.inkDim
+    // the scheme's second ink: marks and dots of the decoration
+    readonly property color second: Tokens.role("secondary", root.muted)
     readonly property color raised: Tokens.role("surfaceVariant", root.mix(root.surface, root.text, 0.07))
     readonly property color accent: Tokens.role(root.style.accentRole, Tokens.sun)
     readonly property color accentInk: Tokens.role("onPrimary", root.surface)
     // the accent, lifted towards the text when it is too weak for small type
     readonly property color accentText: root.contrast(root.accent, root.surface) >= 4.5
         ? root.accent : root.mix(root.accent, root.text, 0.38)
+    // a level past what is safe, where the accent is already the level
+    readonly property color hot: Tokens.role("error", root.accent)
     readonly property color line: root.alpha(root.text, 0.12)
     readonly property color lineStrong: root.alpha(root.text, 0.28)
     readonly property color faint: root.alpha(root.text, 0.2)
@@ -106,17 +110,18 @@ QtObject {
     readonly property real chamfer: root.galdr ? 8 : 0
 
     // ── motion ──────────────────────────────────────────────────────────
-    // Tokens.dur() zeroes every duration under reduced motion.
-    readonly property int enterMs: Tokens.dur(root.ink ? 420 : root.galdr ? 240 : 140)
-    readonly property int hoverMs: Tokens.dur(root.ink ? 240 : 100)
+    // Zero under reduced motion (Tokens.dur) and in Ryoku's game mode.
+    function dur(ms) { return Calm.game ? 0 : Tokens.dur(ms); }
+    readonly property int enterMs: root.dur(root.ink ? 420 : root.galdr ? 240 : 140)
+    readonly property int hoverMs: root.dur(root.ink ? 240 : 100)
     // leaving is quicker than arriving
-    readonly property int exitMs: Tokens.dur(root.ink ? 320 : root.galdr ? 190 : 120)
+    readonly property int exitMs: root.dur(root.ink ? 320 : root.galdr ? 190 : 120)
     // a small part changing state: a switch, a mark, a chosen row. Brutalismo
     // cuts short and hard, Galdr glides, Shizuka settles slowly.
-    readonly property int moveMs: Tokens.dur(root.ink ? 380 : root.galdr ? 200 : 110)
+    readonly property int moveMs: root.dur(root.ink ? 380 : root.galdr ? 200 : 110)
     readonly property int ease: root.ink ? Easing.InOutSine : root.galdr ? Easing.OutCubic : Easing.OutQuart
     // a colour or a plate fading in; Brutalismo does not fade, it cuts
-    readonly property int fadeMs: root.brutal ? 0 : Tokens.dur(root.ink ? 280 : 150)
+    readonly property int fadeMs: root.brutal ? 0 : root.dur(root.ink ? 280 : 150)
     // a pressed fill, a little deeper than the hover
     readonly property color pressFill: root.alpha(root.text, 0.14)
     // decoration that only moves (glints, pops, blooms) is off under reduced motion

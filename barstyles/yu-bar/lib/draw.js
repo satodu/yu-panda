@@ -154,6 +154,16 @@ var ICONS = {
     clipboard: { d: "M6 5h12v16H6zM9 3h6v4H9zM9 12h6M9 16h6", stroke: true },
     folder: { d: "M3 6h6.500l2.500 3h9v11H3z", stroke: true },
     logout: { d: "M10 4H4v16h6M10 12h10M16 8l4 4-4 4", stroke: true },
+    chevronRight: { d: "M9 6l6 6-6 6", stroke: true },
+    chevronDown: { d: "M6 9l6 6 6-6", stroke: true },
+    micOff: { d: "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7M4 3l16 18", stroke: true },
+    sun: { d: "M8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1", stroke: true },
+    keyboard: { d: "M3 6.5h18v11H3zM6.5 10h.1M10 10h.1M14 10h.1M17.5 10h.1M8 14h8", stroke: true },
+    cup: { d: "M5 9h11v5a5.5 5.5 0 0 1-11 0zM16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5v2.5M12.5 3.5v2.5", stroke: true },
+    gamepad: { d: "M7.5 7h9a5 5 0 0 1 0 10h-9a5 5 0 0 1 0-10zM6.5 12h4M8.5 10v4M15.5 11h.1M17.5 13h.1", stroke: true },
+    capture: { d: "M3.5 8V3.5H8M16 3.5h4.500V8M20.500 16v4.500H16M8 20.500H3.500V16M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0", stroke: true },
+    mouse: { d: "M6 9a6 6 0 0 1 12 0v6a6 6 0 0 1-12 0zM12 6.5v4", stroke: true },
+    battery: { d: "M3 7.5h15v9H3zM21 10.5v3M6 10.5v3M9 10.5v3", stroke: true },
     grid: { d: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", stroke: true },
     window: { d: "M3.500 5h17v14h-17zM3.500 9h17", stroke: true }
 };

@@ -32,7 +32,10 @@ Item {
         bluetooth: "panels/BluetoothPanel.qml", network: "panels/NetworkPanel.qml",
         notifications: "panels/NotificationsPanel.qml", power: "panels/PowerPanel.qml",
         launcher: "panels/LauncherPanel.qml", workspace: "panels/WorkspacePanel.qml",
-        window: "panels/WindowPanel.qml", phone: "panels/PhonePanel.qml"
+        window: "panels/WindowPanel.qml", phone: "panels/PhonePanel.qml", tray: "panels/TrayPanel.qml",
+        traytip: "panels/TrayTipPanel.qml", traymenu: "panels/TrayMenuPanel.qml",
+        menu: "panels/MenuPanel.qml", brightness: "panels/BrightnessPanel.qml",
+        battery: "panels/BatteryPanel.qml"
     })
 
     visible: root.present
@@ -40,7 +43,11 @@ Item {
     enabled: root.open
     // as wide as the body asks: most are 366, the calendar and the phone wider
     width: loader.item ? loader.item.width + 44 : 410
-    height: loader.item ? loader.item.height + 74 : 0
+    // a tip or a menu draws no header of its own on the card
+    readonly property bool bare: loader.item !== null && loader.item.bare === true
+    // the free strip under the content, where the decoration stands
+    readonly property int foot: !root.look.ink && !root.bare ? 34 : 0
+    height: loader.item ? loader.item.height + (root.bare ? 28 : 74) + Math.max(0, root.foot - 18) : 0
 
     // the body's own entrance, a step behind the card's
     readonly property real settled: root.look.brutal ? 1 : Math.max(0, Math.min(1, (root.shown - 0.3) / 0.7))
@@ -58,6 +65,8 @@ Item {
         // from one panel to the next the card is already there: only the new
         // body comes in, from part way
         const before = !returning && root.present;
+        // which panel is drawn: it stays while the card leaves
+        loader.drawn = root.panel;
         // always a fresh body: its claims and armed actions end with it
         loader.source = "";
         root.leaving = 0;
@@ -161,20 +170,48 @@ Item {
                 stroke: root.look.line
                 line: 1
             }
+            Loader {
+                anchors.fill: parent
+                anchors.margins: 1
+                active: !root.look.ink
+                sourceComponent: root.look.galdr ? galdrDecor : brutalDecor
+            }
+            Component {
+                id: brutalDecor
+                Decor {
+                    look: root.look
+                    panel: loader.item ? loader.drawn : ""
+                    shown: root.shown
+                    bare: root.bare
+                    today: root.backend.now
+                }
+            }
+            Component {
+                id: galdrDecor
+                DecorGaldr {
+                    look: root.look
+                    panel: loader.item ? loader.drawn : ""
+                    shown: root.shown
+                    bare: root.bare
+                }
+            }
             // Galdr's brackets close in on the corners as the card arrives
             Mark {
                 // and spring open again as it leaves
                 readonly property real away: 10 * (1 - root.shown) + 22 * root.leaving
                 visible: root.look.galdr
-                d: "M" + (-6 - away) + " " + (14 - away) + "V" + (-6 - away) + "H" + (14 - away)
-                    + "M" + (card.width - 14 + away) + " " + (card.height + 6 + away) + "H" + (card.width + 6 + away)
-                    + "V" + (card.height - 14 + away)
+                // inside the card at rest, as on the notification
+                readonly property real at: (root.bare ? 4 : 7) - away
+                readonly property real arm: root.bare ? 9 : 20
+                d: "M" + at + " " + (at + arm) + "V" + at + "H" + (at + arm)
+                    + "M" + (card.width - at - arm) + " " + (card.height - at) + "H" + (card.width - at)
+                    + "V" + (card.height - at - arm)
                 stroke: root.look.accent
                 line: 1.8
             }
             // Shizuka's wash of ink in the corner
             Item {
-                visible: root.look.ink
+                visible: root.look.ink && !root.bare
                 x: card.width - 58
                 y: 4
                 width: 52
@@ -199,6 +236,7 @@ Item {
             }
 
             Item {
+                visible: !root.bare
                 id: header
                 x: 22
                 y: 14
@@ -244,6 +282,7 @@ Item {
                 }
             }
             Divider {
+                visible: !root.bare
                 look: root.look
                 x: 28
                 y: 46
@@ -282,9 +321,10 @@ Item {
             }
             Loader {
                 id: loader
+                property string drawn: ""
                 x: 22
                 // whole pixels at rest, so the text is sharp
-                y: 56 + Math.round(6 * (1 - root.settled))
+                y: (root.bare ? 14 : 56) + Math.round(6 * (1 - root.settled))
                 opacity: root.settled
             }
         }

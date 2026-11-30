@@ -11,6 +11,7 @@ Column {
     property var desk
     property string title: ""
     property string meta: ""
+    property bool bare: false
     property bool hasSwitch: false
     property bool switchOn: false
     property var topics: []

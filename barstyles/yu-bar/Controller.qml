@@ -39,17 +39,21 @@ Item {
         root.targets = next;
     }
 
+    // the item under the pointer: with several items on one panel, the one left
+    // behind may report after the next one was entered
+    property Item over: null
     function enter(id, item) {
         if (!id)
             return;
+        root.over = item;
         root.remember(id, item);
         root.apply(Hover.enterItem(root.state, id));
         // the same panel from another item (a second workspace): follow it
         if (root.open === id && !root.pinned)
             root.target = item;
     }
-    function leave(id) {
-        if (id)
+    function leave(id, item) {
+        if (id && (!item || !root.over || item === root.over))
             root.apply(Hover.leaveItem(root.state, id));
     }
     function click(id, item) {
@@ -61,8 +65,40 @@ Item {
         if (toggled)
             root.dismissed();
     }
-    function enterPanel() { root.apply(Hover.enterPanel(root.state)); }
-    function leavePanel() { root.apply(Hover.leavePanel(root.state)); }
+    // pinned on this item, or moved to it: a second call never closes
+    function show(id, item) {
+        root.remember(id, item);
+        if (root.pinned && root.open === id)
+            root.target = item;
+        else
+            root.apply(Hover.click(root.state, id));
+    }
+    function enterPanel() {
+        root.onPanel = true;
+        root.apply(Hover.enterPanel(root.state));
+    }
+    function leavePanel() {
+        root.onPanel = false;
+        root.apply(Hover.leavePanel(root.state));
+    }
+    // shown at once and gone by itself, for what the wheel changes; a pinned
+    // panel stays as it is
+    property bool onPanel: false
+    property string flashed: ""
+    function flash(id, item) {
+        if (root.pinned)
+            return;
+        root.remember(id, item);
+        root.flashed = id;
+        root.apply({ state: { open: id, pinned: false, pending: "" }, openTimer: "stop", closeTimer: "stop" });
+        fading.restart();
+    }
+    Timer {
+        id: fading
+        interval: 1600
+        onTriggered: if (!root.pinned && !root.onPanel && root.open === root.flashed)
+            root.close()
+    }
     function pin() { root.apply(Hover.pin(root.state)); }
     function close() { root.apply(Hover.close()); }
     function remove(id) { root.apply(Hover.remove(root.state, id)); }

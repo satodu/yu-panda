@@ -26,10 +26,53 @@ const I = load("styles/i18n.js", ["tr"]);
 const options = (text, style) => P.bar(P.effective(P.parse(text), style));
 
 test("the defaults of bar.json", () => {
-    assert.deepEqual(options("", "galdr"), { format: "full", height: 48, workspaces: "a", windowTitle: true, media: true,
-        stats: true, weather: true, launcherButton: true, settingsButton: true, showWorkspaces: true, clock: true,
-        date: true, bluetooth: true, network: true, volume: true, notifications: true, power: true, phone: true });
+    const { layout, ...rest } = options("", "galdr");
+    assert.deepEqual(rest, { format: "full", height: 48, workspaces: "a", workspaceCount: 5, workspaceDot: true,
+        windowTitle: true, windowWidth: "full", media: true, mediaWidth: "medium", stats: true, statsShow: "both",
+        weather: true, battery: true, batteryPercent: true, batteryScope: "all", leftButton: "menu", settingsButton: true,
+        showWorkspaces: true, clock: true, date: true, bluetooth: true, network: true, volume: true, volumePercent: true,
+        notifications: true, power: true, phone: true, phoneBattery: true, tray: true, trayMax: 5, traySize: "medium",
+        trayAlert: true, trayColor: "style" });
+    assert.deepEqual(layout.hidden, []);
     assert.deepEqual(options("not json", "galdr"), options("", "galdr"));
+});
+const Cells = load(bar + "lib/battery.js", ["list"]);
+const L = load("styles/prefs.js", ["bar", "barLayout", "barMove", "BAR_ITEMS", "BAR_LAYOUT"]);
+test("the layout: from the old switches, then as saved", () => {
+    const old = L.bar({ stats: false, leftButton: "none", trayMode: "arrow" });
+    assert.deepEqual(old.layout.hidden, ["menu", "stats"]);
+    assert.equal(old.trayMax, 0);
+    const moved = L.barMove(L.bar({}).layout, "volume", "left", 1);
+    assert.deepEqual(moved.left.slice(0, 3), ["menu", "volume", "battery"]);
+    assert.equal(moved.right.includes("volume"), false);
+    // a saved layout wins over the switches, and says what is shown
+    const saved = L.bar({ volume: false, layout: moved });
+    assert.equal(saved.volume, true);
+    assert.deepEqual(saved.layout, moved);
+    const gone = L.bar({ layout: L.barMove(moved, "menu", "hidden") });
+    assert.equal(gone.leftButton, "none");
+    // repeated and unknown ids go, a missing one joins its default zone
+    const odd = L.bar({ layout: { left: ["power", "power", "what"], middle: [], right: [] } }).layout;
+    assert.deepEqual(odd.left.slice(0, 1), ["power"]);
+    assert.equal(odd.middle.includes("clock"), true);
+    assert.equal([...odd.left, ...odd.middle, ...odd.right, ...odd.hidden].length, L.BAR_ITEMS.length);
+});
+test("batteries: the laptop first, then the weakest; silent devices stay out", () => {
+    const found = Cells.list([
+        { kind: "Mouse", name: "m", level: 0.52 }, { kind: "Keyboard", name: "k", level: 0.1 },
+        { kind: "Battery", name: "lap", level: 0.8, laptop: true }, { kind: "Line Power", level: 1 },
+        { kind: "Headset", name: "silent", level: 0 }, { kind: "Phone", name: "p", level: 0.5 },
+        { kind: "Mouse", name: "gone", level: 0.5, present: false }]);
+    assert.deepEqual(found.map(d => d.name), ["lap", "k", "m"]);
+    assert.equal(found[1].low, true);
+    assert.equal(found[2].percent, 52);
+});
+test("the left button is a menu, the launcher or nothing", () => {
+    assert.equal(options(JSON.stringify({ leftButton: "launcher" }), "x").leftButton, "launcher");
+    assert.equal(options(JSON.stringify({ leftButton: "start" }), "x").leftButton, "menu");
+    // a button hidden before the menu existed stays hidden
+    assert.equal(options(JSON.stringify({ launcherButton: false }), "x").leftButton, "none");
+    assert.equal(options(JSON.stringify({ launcherButton: false, leftButton: "menu" }), "x").leftButton, "menu");
 });
 test("a style's value wins over the flat one", () => {
     const text = JSON.stringify({ format: "islands", media: false,
@@ -120,6 +163,9 @@ test("one monitor is padded to five", () => {
     assert.deepEqual(out.map(s => s.number), [1, 2, 3, 4, 5, 7]);
     assert.equal(W.active(out).number, 2);
     assert.equal(W.slots([], "").length, 5);
+    // a chosen number of places: padded to it, and no empty one past it
+    assert.equal(W.slots([], "", 3).length, 3);
+    assert.equal(W.slots([], "", 9).length, 9);
 });
 test("two monitors each show their own, without padding", () => {
     const list = [1, 2, 3, 4, 5].map(n => ws(n)).concat([6, 7].map(n => ws(n, { output: "B" })));
@@ -287,9 +333,9 @@ test("no literal colours in the QML", () => {
 // The tests run over stand-ins, so check that everything the backend asks of a
 // service exists in the shell on this machine, and in the stand-in.
 const shipped = (process.env.XDG_CONFIG_HOME || process.env.HOME + "/.config") + "/quickshell/shell/services/";
-const services = ["ShellState", "Media", "Weather", "Audio", "Network", "Sysinfo", "BluetoothPower",
+const services = ["ShellState", "Weather", "Audio", "Network", "Sysinfo", "BluetoothPower",
     "BluetoothDiscovery", "BtLink", "Notifs", "Flags", "Session", "SessionActions", "AppLaunch", "Events",
-    "Holidays"];
+    "Holidays", "Tray"];
 const backend = read(bar + "Backend.qml");
 const declares = (src, name) => new RegExp(
     `\\b(property\\s+(alias\\s+|list<\\w+>\\s+|[\\w.]+\\s+)${name}\\b|function\\s+${name}\\s*\\(|signal\\s+${name}\\b)`).test(src);
@@ -350,4 +396,41 @@ test("the phone report is read safely", () => {
     assert.deepEqual([odd.devices.length, odd.notifications.length, Ph.current(odd)], [1, 0, null]);
     assert.equal(Ph.pairRequest(odd).id, "ok1");
     assert.equal(Ph.fileName("file:///home/a/foto%20um.jpg"), "foto um.jpg");
+});
+
+// ── system tray ────────────────────────────────────────────────────────
+const Y = load(bar + "lib/tray.js", ["name", "tip", "wants", "split", "find", "label", "rows", "step", "LIMIT"]);
+const apps = n => Array.from({ length: n }, (_, i) => ({ service: "s" + i, status: "Active" }));
+
+test("five apps on the bar, the rest behind the arrow", () => {
+    assert.equal(Y.LIMIT, 5);
+    assert.deepEqual([Y.split(apps(5), 5).inline.length, Y.split(apps(5), 5).hidden.length], [5, 0]);
+    assert.deepEqual([Y.split(apps(8), 5).inline.length, Y.split(apps(8), 5).hidden.length], [5, 3]);
+    assert.deepEqual([Y.split(apps(3), 0).inline.length, Y.split(apps(3), 0).hidden.length], [0, 3]);
+    const asking = apps(7);
+    asking[1].status = "NeedsAttention";
+    assert.equal(Y.split(asking, 5).alert, false);
+    assert.equal(Y.split(asking, 0).alert, true);
+    asking[6].status = "NeedsAttention";
+    assert.equal(Y.split(asking, 5).alert, true);
+    assert.deepEqual(Y.split(null, 5).inline, []);
+});
+test("names and tips are readable", () => {
+    assert.equal(Y.name({ id: "discord_status_icon_1", title: "" }), "Discord");
+    assert.equal(Y.name({ id: "x", title: "Voxtype" }), "Voxtype");
+    assert.deepEqual(Y.tip({ id: "slack", tooltip: { title: "18 <b>alerts</b>" } }), { title: "Slack", detail: "18 alerts" });
+    assert.deepEqual(Y.tip({ title: "VPN", tooltip: { title: "VPN", description: "On" } }), { title: "VPN", detail: "On" });
+});
+test("a menu becomes rows, submenus in place", () => {
+    const menu = { children: [{ type: "separator" }, { id: 1, label: "_Open" }, { type: "separator" }, { type: "separator" },
+        { id: 2, label: "More", children: [{ id: 3, label: "a__b", toggleType: "checkmark", toggleState: 1 }] },
+        { id: 4, label: "No", visible: false }, { id: 5, label: "Off", enabled: false }, { type: "separator" }] };
+    const shut = Y.rows(menu, {});
+    assert.deepEqual(shut.map(r => r.separator ? "-" : r.label), ["Open", "-", "More", "Off"]);
+    const open = Y.rows(menu, { 2: true });
+    assert.deepEqual([open[3].label, open[3].depth, open[3].checked], ["a_b", 1, true]);
+    assert.equal(Y.step(shut, 0, 1), 2);
+    assert.equal(Y.step(shut, 2, 1), 0);
+    assert.equal(Y.step([], -1, 1), -1);
+    assert.deepEqual(Y.rows(null, {}), []);
 });

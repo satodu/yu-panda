@@ -5,6 +5,8 @@ import Quickshell
 import Quickshell.Io
 import Ryoku.Ui.Singletons
 import "bar"
+import "bar/styles"
+import shell.services
 
 // Driven by dev/bar-preview.sh: the real bar over the stand-in services of
 // dev/bar-stubs/, grabbed to PNG files.
@@ -15,7 +17,7 @@ ShellRoot {
     readonly property string style: Quickshell.env("YU_STYLE")
     readonly property string scheme: Quickshell.env("YU_SCHEME") || ""
     readonly property var panels: ["clock", "media", "system", "sound", "bluetooth", "network",
-        "notifications", "power", "launcher", "workspace", "window", "phone"]
+        "notifications", "power", "launcher", "workspace", "window", "phone", "tray", "traymenu", "traytip", "menu", "brightness"]
 
     FileView { path: shell.scheme; id: palette; blockLoading: true; printErrors: false }
 
@@ -26,7 +28,7 @@ ShellRoot {
         Item {
             id: canvas
             width: 1920
-            height: 1600
+            height: 2700
 
             Backend {
                 id: data
@@ -65,7 +67,7 @@ ShellRoot {
             Item {
                 id: sheet
                 width: 1920
-                height: 1560
+                height: 2680
                 visible: false
                 Wall { anchors.fill: parent }
                 Repeater {
@@ -87,7 +89,7 @@ ShellRoot {
             Item {
                 id: show
                 width: 1920
-                height: 1560
+                height: 2680
                 visible: false
                 Wall { anchors.fill: parent }
                 Repeater {
@@ -182,9 +184,14 @@ ShellRoot {
                 }
                 if (Quickshell.env("YU_HEIGHT"))
                     stage.options = Object.assign({}, prefs.value, { height: Number(Quickshell.env("YU_HEIGHT")) });
+                MediaSource.all = [
+                    { dbusName: "spotify", identity: "Spotify", trackTitle: "Officially Missing You" },
+                    { dbusName: "firefox", identity: "Firefox", trackTitle: "A video" }];
+                Tray.items = Tray.items.concat([4, 5, 6, 7, 8].map(n => Tray.app(n, n === 7 ? { status: "NeedsAttention" } : null)));
                 data.cpuHistory = [0.18, 0.14, 0.16, 0.09, 0.12, 0.23, 0.15, 0.11, 0.13, 0.09, 0.1, 0.09];
                 data.memoryHistory = [0.36, 0.37, 0.37, 0.38, 0.39, 0.39, 0.39, 0.4, 0.4, 0.41, 0.41, 0.41];
                 // the off-screen pointer rests on the launcher button
+                desk.trayService = Tray.items[0].service;
                 desk.controller.close();
                 canvas.pause(800, () => canvas.grab(stage, "full", () => {
                     canvas.arrange({ format: "islands" });
