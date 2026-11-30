@@ -1,0 +1,13 @@
+yu-panda
+Copyright (c) 2026 Eduardo Sato (Panda)
+
+Licensed under the GNU General Public License, version 3 or later (LICENSE).
+
+Third-party work included:
+
+- notifications/NotificationCard.qml, notifications/NotificationPopups.qml,
+  notifications/WindowRounding.js and services/Notifs.qml are modified copies of
+  files shipped by Ryoku (https://ryoku.dev), distributed under the GPL.
+- barstyles/yu-bar/bin/kde-poll.sh is adapted from the kdeconnect-status Ryoku
+  plugin, MIT, Copyright (c) 2026 vampirejsv
+  (barstyles/yu-bar/lib/phone.LICENSE).
