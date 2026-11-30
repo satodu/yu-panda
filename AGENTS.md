@@ -55,6 +55,8 @@ yu-panda/
   colorschemes/        one Ryoku colour scheme per concept (install: dev/scheme-local.sh)
   barstyles/<id>/      top bars; local install: dev/bar-local.sh
   notifications/       restyled card + STYLE.md; yu-card/ is its store item
+  osds/<id>/           volume and brightness pill; local install: dev/osd-local.sh
+  sidebars/<id>/       the Super+Escape panel; local install: dev/sidebar-local.sh
   store/               words and licence of each RyoStore item (docs/STORE.md)
   services/            service overlays (Notifs.qml)
   docs/                ARCHITECTURE, RYOKU-CONTEXT, DOCKS, ART-CONCEPT, WORKFLOW, ROADMAP
@@ -79,6 +81,8 @@ dev/dock-e2e.sh         # dock and its launcher button on all four edges
 dev/dock-prefs-e2e.sh   # dock settings
 dev/bar-e2e.sh          # top bar, panels, power, calendar and phone
 dev/notification-e2e.sh # the notification store item
+dev/osd-e2e.sh          # the volume and brightness pill
+dev/sidebar-e2e.sh      # the Super+Escape menu
 dev/store-check.sh      # the store's own checks, on a temporary copy
 ```
 

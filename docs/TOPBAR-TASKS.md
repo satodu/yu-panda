@@ -43,7 +43,19 @@ default.
 | `height` | `28` to `60`, in steps of 4 | `48` |
 | `workspaces` | `a`, `b`, `c` (see the "Workspaces" page) | `a` |
 | `windowTitle`, `media`, `stats`, `weather` | boolean | `true` |
-| `launcherButton`, `settingsButton` | boolean | `true` |
+| `battery` | boolean | `true` |
+| `leftButton` | `menu`, `launcher`, `none` (an old `launcherButton: false` means `none`) | `menu` |
+| `settingsButton` | boolean | `true` |
+| `tray` | boolean | `true` |
+| `layout` | `{left, middle, right, hidden}`, lists of item ids; when saved it replaces the on/off keys | from the on/off keys |
+| `workspaceCount` | 3, 5, 7, 9 | 5 |
+| `workspaceDot`, `batteryPercent`, `volumePercent`, `phoneBattery`, `trayAlert` | boolean | `true` |
+| `windowWidth` | `small`, `medium`, `full` | `full` |
+| `mediaWidth`, `traySize` | `small`, `medium`, `large` | `medium` |
+| `statsShow` | `both`, `cpu`, `memory` | `both` |
+| `batteryScope` | `all`, `laptop`, `wireless` | `all` |
+| `trayMax` | 0 to 10 (an old `trayMode: "arrow"` means 0) | 5 |
+| `trayColor` | `style`, `original` | `style` |
 | `showWorkspaces`, `clock`, `date`, `bluetooth`, `network`, `volume`, `notifications`, `power`, `phone` | boolean | `true` |
 
 Keys, defaults and the merge are `bar()` in `styles/prefs.js`, shared with the
@@ -74,9 +86,10 @@ desktop entry `yu-panda` and is hidden when that entry is not installed.
 - A click, or any press inside a panel, pins it. A pinned panel takes the
   keyboard until Escape, a second click on the item or a click outside. Only one
   monitor holds a pinned panel.
-- Click actions instead of pinning: workspace (switch), launcher button (open
+- Click actions instead of pinning: workspace (switch), launcher button, when chosen (open
   the launcher), settings button, the pause button. The wheel works on the
   workspaces, the volume item and every slider.
+- The music is part of the middle: right after the clock, which stays centred.
 - A panel leaves in its style's way (`exitMs`: shutter, cut of light, ink
   dissolve). While leaving it takes no input and has already stopped its
   actions and sampling; a hidden bar or reduced motion removes it at once.
@@ -96,7 +109,6 @@ desktop entry `yu-panda` and is hidden when that entry is not installed.
 
 ## Left out or different from the design
 
-- No system tray: the design has none.
 - The phone panel says "Sending" for 5 s instead of a progress bar.
 - The launcher panel shows "Most used" (there is no record of recent apps) and
   no shortcut text.

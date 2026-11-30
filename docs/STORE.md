@@ -11,6 +11,8 @@ left to do.
 | Launcher `yu-launcher` | `launchers/yu-launcher/` | `store/launchers/yu-launcher.json` |
 | Dock `yu-dock` | `docks/yu-dock/` | `store/docks/yu-dock.json` |
 | Notification `yu-card` | `notifications/yu-card/` | `store/notifications/yu-card.json` |
+| On-screen display `yu-osd` | `osds/yu-osd/` | `store/osds/yu-osd.json` |
+| Super+Esc panel `yu-menu` | `sidebars/yu-menu/` | `store/sidebars/yu-menu.json` |
 | Colour schemes (3) | `colorschemes/` | rows written by `dev/scheme-local.sh` |
 
 `dev/<kind>-local.sh` packs an item into the local ryostore checkout, copying
@@ -29,7 +31,7 @@ copy of the checkout, and fails while a preview is still a stand-in.
 
 ## Before publishing
 
-- [ ] Real screenshots: `dev/store-shot.sh bar|launcher|dock|card`. The four
+- [ ] Real screenshots: `dev/store-shot.sh bar|launcher|dock|card|osd`. The five
       `assets/preview.webp` now are off-screen renders with example data.
 - [ ] Push this repo: every `upstream` link and the Yu Settings install command
       point at `github.com/satodu/yu-panda`.
