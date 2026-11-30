@@ -46,9 +46,16 @@ Singleton {
     FileView {
         id: file
         path: root.dir + "/style.json"
+        // the first read is immediate: the per-style options depend on the id
+        blockLoading: true
         watchChanges: true
         printErrors: false
-        onFileChanged: reload()
+        // The folder may be gone too, and its watch with it: make it again,
+        // which reloads once it exists.
+        onFileChanged: {
+            reload();
+            mkdir.running = true;
+        }
         // No file yet: the adapter keeps its default until setStyle() writes one.
         onLoadFailed: adapter.style = root.defaultId
         // JsonAdapter keeps the old value when a key vanishes; reset it so a
@@ -68,5 +75,10 @@ Singleton {
         }
     }
 
-    Component.onCompleted: mkdir.running = true
+    Component.onCompleted: {
+        // blockLoading reads only when asked: ask now, so the first style the
+        // parts see is the chosen one
+        file.text();
+        mkdir.running = true;
+    }
 }

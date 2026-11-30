@@ -16,6 +16,8 @@ QtObject {
     readonly property real iconScale: 1.0
 
     readonly property string fontFamily: "Space Grotesk"
+    readonly property string displayFamily: "Archivo Black"
+    readonly property string monoFamily: "JetBrains Mono"
     readonly property int fontWeight: 500
     readonly property real letterSpacing: 1.3
     readonly property bool uppercaseLabels: true

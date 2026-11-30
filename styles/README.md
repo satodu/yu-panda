@@ -14,6 +14,15 @@ Style definitions and the selector service.
   turns a role name such as `accentRole` into a live scheme colour.
   `YuStyle.accent` and `YuStyle.surface` are the two resolved colours.
 - `StyleLoader.qml`: holds the three style objects, resolves an id.
+- `prefs.js`: per-style options of `launcher.json`, `dock.json` and `bar.json`,
+  shared by the app, the launcher, the dock and the top bar. A style's own value
+  (under `styles.<id>`) wins, the top-level key is the fallback, unknown keys are
+  preserved. `dock()` and `bar()` check the values and give the defaults. Tests:
+  `node --test dev/launcher-lib.test.mjs`.
+- `i18n.js`: `tr(catalog, I18n.lang, "English text", [args])`. The English source
+  string is the key; a missing language or string shows it, and `pt_PT` falls back
+  to `pt_BR`. Each part keeps its own catalog. Test:
+  `node --test dev/app-i18n.test.mjs`.
 - `qmldir`: registers the singleton. Required; `pragma Singleton` alone is not enough.
 
 Setting: `~/.config/yu-panda/style.json`, `{"style":"<id>"}`. Default and

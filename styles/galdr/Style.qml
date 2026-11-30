@@ -14,6 +14,8 @@ QtObject {
     readonly property int gap: 16
     readonly property real iconScale: 1.0
     readonly property string fontFamily: "Inter"
+    readonly property string displayFamily: "Big Shoulders Display"
+    readonly property string monoFamily: "IBM Plex Mono"
     readonly property int fontWeight: 500
     readonly property real letterSpacing: 2.0
     readonly property bool uppercaseLabels: true
