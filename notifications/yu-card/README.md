@@ -27,8 +27,7 @@ Without it the item uses the Oriental Brutalismo style and its default options.
 
 ## What it runs and touches
 
-Nothing is started. It reads `~/.config/yu-panda/style.json` and creates that
-folder if it is missing. Dismissing and actions go through the shell.
+Nothing is started. It reads `~/.config/yu-panda/style.json`. Dismissing and actions go through the shell.
 
 ## Licence
 

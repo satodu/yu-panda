@@ -3,6 +3,9 @@ Copyright (c) 2026 Eduardo Sato (Panda)
 
 Licensed under the GNU General Public License, version 3 or later (LICENSE).
 
+The launcher's pictures (launchers/yu-launcher/assets/hero-*.webp) were made
+for this project; the two dark ones with an image generator.
+
 Third-party work included:
 
 - notifications/NotificationCard.qml, notifications/NotificationPopups.qml,

@@ -41,6 +41,12 @@ done
 mkdir -p "$copy/notifications/yu-card"
 "$here/dev/notification-stage.sh" yu-card "$copy/notifications/yu-card"
 pack notifications yu-card
+mkdir -p "$copy/osds/yu-osd"
+"$here/dev/osd-stage.sh" yu-osd "$copy/osds/yu-osd"
+pack osds yu-osd
+mkdir -p "$copy/sidebars/yu-menu"
+"$here/dev/sidebar-stage.sh" yu-menu "$copy/sidebars/yu-menu"
+pack sidebars yu-menu
 # colour schemes carry their rows in the checkout
 for dir in "$here/colorschemes"/*/; do
   cp -r "$dir" "$copy/colorschemes/"

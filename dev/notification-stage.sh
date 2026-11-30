@@ -14,6 +14,10 @@ for style in "$here"/styles/*/Style.qml; do
   mkdir -p "$out/styles/$name"
   cp "$style" "$out/styles/$name/"
 done
+# the card plays nothing: the sound source stays out of its copy
+python3 "$here/dev/readonly-style.py" "$out/styles/YuStyle.qml"
+rm "$out/styles/MediaSource.qml"
+sed -i '/MediaSource/d' "$out/styles/qmldir"
 python3 - "$here/notifications/NotificationCard.qml" "$out/Face.qml" <<'PY'
 import sys
 src = open(sys.argv[1], encoding="utf-8").read()

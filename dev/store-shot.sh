@@ -2,15 +2,17 @@
 # Take a real screenshot for a store item: wait, drag a rectangle over the part
 # to show, and it is saved as that product's assets/preview.webp. Nothing leaves
 # the machine.
-# Usage: dev/store-shot.sh <bar|launcher|dock|card> [seconds-to-wait]
+# Usage: dev/store-shot.sh <bar|launcher|dock|card|osd|menu> [seconds-to-wait]
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-usage="usage: dev/store-shot.sh <bar|launcher|dock|card> [seconds]"
+usage="usage: dev/store-shot.sh <bar|launcher|dock|card|osd|menu> [seconds]"
 case "${1:?$usage}" in
   bar) product=barstyles/yu-bar ;;
   launcher) product=launchers/yu-launcher ;;
   dock) product=docks/yu-dock ;;
   card) product=notifications/yu-card ;;
+  osd) product=osds/yu-osd ;;
+  menu) product=sidebars/yu-menu ;;
   *) echo "$usage" >&2; exit 2 ;;
 esac
 wait="${2:-5}"
