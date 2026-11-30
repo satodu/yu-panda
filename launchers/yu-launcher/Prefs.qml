@@ -16,7 +16,8 @@ Item {
     // the file as last read or written
     property string text: ""
     property var value: Config.normalize(Store.effective(Store.parse(root.text), root.styleId))
-    readonly property url image: Config.imageUrl(root.value.image)
+    readonly property url image: Config.picture(root.value.image,
+        Qt.resolvedUrl("assets/hero-" + root.styleId + ".webp"))
 
     readonly property string iconSize: root.value.iconSize
     readonly property int iconStep: Config.ICON_SIZES.indexOf(root.iconSize)

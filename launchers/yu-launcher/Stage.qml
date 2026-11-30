@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 import QtQuick.Window
-import shell.services
 import "parts"
+import "styles"
 
 // One screen's worth of launcher: backdrop and the chosen layout, fitted to the
 // space, with the style's way of coming and going. It draws; Main.qml owns the
@@ -30,7 +30,7 @@ Item {
     property real sweep: 1
     property bool ready: false
 
-    function playPause() { Media.toggle(); }
+    function playPause() { MediaSource.toggle(); }
 
     function play() {
         move.stop();

@@ -4,7 +4,7 @@
 // anyone can edit, so every value is checked and falls back to its default.
 var DEFAULTS = {
     mode: "centered",      // "centered" | "fullscreen"
-    image: "",             // absolute path or file:// URL, "" for none
+    image: "",             // "" for the style's own, "none", or a path or file:// URL
     hero: true,            // image, clock and weather card
     media: true,
     bluetooth: true,
@@ -55,4 +55,11 @@ function imageUrl(path) {
     if (p.charAt(0) !== "/")
         return "";
     return "file://" + p.split("/").map(encodeURIComponent).join("/");
+}
+
+// What the picture card shows: `own` is the style's picture.
+function picture(value, own) {
+    if (value === "")
+        return String(own);
+    return value === "none" ? "" : imageUrl(value);
 }

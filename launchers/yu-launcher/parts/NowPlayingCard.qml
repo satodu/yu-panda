@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Widgets
 import shell.services
+import "../styles"
 
 // What is playing, with previous, play/pause and next. Design height: 204.
 Surface {
@@ -9,9 +10,9 @@ Surface {
     property var look
     property bool live: false
 
-    readonly property var player: Media.present ? Media.player : null
+    readonly property var player: MediaSource.present ? MediaSource.player : null
     readonly property bool playing: root.player !== null && root.player.isPlaying
-    readonly property bool seekable: root.player !== null && !Media.radio
+    readonly property bool seekable: root.player !== null && !MediaSource.radio
         && root.player.lengthSupported && root.player.length > 0
     readonly property real progress: root.seekable
         ? Math.max(0, Math.min(1, root.player.position / root.player.length)) : 0
@@ -52,6 +53,28 @@ Surface {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             sourceSize.width: 144
+        }
+    }
+
+    // which player the sound widgets show: a click goes to the next one
+    Meta {
+        objectName: "sourcePick"
+        visible: MediaSource.several
+        anchors { right: parent.right; rightMargin: 20 }
+        y: 22
+        width: Math.min(implicitWidth, 150)
+        elide: Text.ElideRight
+        look: root.look
+        text: root.look.caps(MediaSource.automatic ? "Auto" : MediaSource.nameOf(MediaSource.player)) + "  ⇄"
+        font.pixelSize: 10
+        color: pick.containsMouse ? root.look.text : root.look.muted
+        MouseArea {
+            id: pick
+            anchors.fill: parent
+            anchors.margins: -8
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: MediaSource.cycle()
         }
     }
 
@@ -112,7 +135,7 @@ Surface {
     Meta {
         x: 20; y: 122
         look: root.look
-        text: root.seekable ? root.stamp(root.player.position) : Media.radio ? root.look.t("LIVE") : ""
+        text: root.seekable ? root.stamp(root.player.position) : MediaSource.radio ? root.look.t("LIVE") : ""
         font.pixelSize: 10
         font.letterSpacing: 0
     }
@@ -168,7 +191,7 @@ Surface {
                 d: root.playing ? "M0 0 L5 0 L5 16 L0 16 Z M9 0 L14 0 L14 16 L9 16 Z" : "M1 0 L14 8 L1 16 Z"
                 fill: root.look.controlInk
             }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Media.toggle() }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: MediaSource.toggle() }
         }
         Skip {
             anchors.verticalCenter: parent.verticalCenter

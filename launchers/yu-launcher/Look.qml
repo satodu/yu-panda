@@ -79,14 +79,15 @@ QtObject {
     readonly property string glyphs: String(root.style.decorGlyphs || "")
 
     // ── motion ──────────────────────────────────────────────────────────
-    // Tokens.dur() zeroes every duration under reduced motion. Each style's own
-    // numbers: cut is dry and fast, facet measured, settle slow.
-    readonly property int enterMs: Tokens.dur(root.ink ? 900 : root.galdr ? 420 : 360)
-    readonly property int exitMs: Tokens.dur(root.ink ? 320 : root.galdr ? 260 : 180)
-    readonly property int sweepMs: Tokens.dur(760)
-    readonly property int hoverMs: Tokens.dur(root.ink ? 240 : 100)
+    // Zero under reduced motion (Tokens.dur) and in Ryoku's game mode.
+    function dur(ms) { return Calm.game ? 0 : Tokens.dur(ms); }
+    // Each style's own numbers: cut is dry and fast, facet measured, settle slow.
+    readonly property int enterMs: root.dur(root.ink ? 900 : root.galdr ? 420 : 360)
+    readonly property int exitMs: root.dur(root.ink ? 320 : root.galdr ? 260 : 180)
+    readonly property int sweepMs: root.dur(760)
+    readonly property int hoverMs: root.dur(root.ink ? 240 : 100)
     // a small part changing state: a chosen row, a switch, a mark
-    readonly property int moveMs: Tokens.dur(root.ink ? 380 : root.galdr ? 200 : 110)
+    readonly property int moveMs: root.dur(root.ink ? 380 : root.galdr ? 200 : 110)
     readonly property int ease: root.ink ? Easing.InOutSine : root.galdr ? Easing.OutCubic : Easing.OutQuart
     // decoration that only moves is off under reduced motion
     readonly property bool lively: root.enterMs > 0

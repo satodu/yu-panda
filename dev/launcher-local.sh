@@ -31,7 +31,7 @@ for f in "$src"/*; do
   cp -r "$f" "$out/"
 done
 mkdir -p "$out/styles"
-cp "$here/styles/YuStyle.qml" "$here/styles/StyleLoader.qml" "$here/styles/qmldir" "$here/styles/prefs.js" "$here/styles/i18n.js" "$out/styles/"
+cp "$here/styles/YuStyle.qml" "$here/styles/StyleLoader.qml" "$here/styles/MediaSource.qml" "$here/styles/Calm.qml" "$here/styles/qmldir" "$here/styles/prefs.js" "$here/styles/i18n.js" "$out/styles/"
 for style in "$here"/styles/*/Style.qml; do
   name="$(basename "$(dirname "$style")")"
   mkdir -p "$out/styles/$name"

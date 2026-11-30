@@ -50,7 +50,7 @@ fallback applies again, and the defaults where there is none.
 | Key | Values | Default |
 | --- | --- | --- |
 | `mode` | `centered`, `fullscreen` | `centered` |
-| `image` | absolute path, `""` for none | `""` |
+| `image` | `""` for the style's own picture, `"none"`, or an absolute path | `""` |
 | `hero` | image, clock and weather card | `true` |
 | `media` | now playing card | `true` |
 | `bluetooth` | Bluetooth card | `true` |
@@ -62,6 +62,17 @@ fallback applies again, and the defaults where there is none.
 The style is the one chosen in the app (`~/.config/yu-panda/style.json`). The
 icon size changed from the launcher (keys, wheel or footer control) is saved for
 that style.
+
+Each style brings its own picture (`assets/hero-<style>.webp`). In Yu Settings,
+**Original** brings it back, **Choose** takes one of yours, **Remove** shows
+none. In Ryoku's game mode nothing animates (`~/.local/state/ryoku/flags.json`
+is read for that).
+
+## Sound source
+
+With two or more players, the label with `⇄` on the music card goes to the next
+one (`Auto` follows the shell). The bar and the dock follow the same choice,
+kept in `~/.local/state/yu-panda/media-source.json`.
 
 ## Language
 
@@ -88,7 +99,11 @@ in `lib/strings.js`. Brand kanji and runes stay as they are.
 - Apps start through the shell's `AppLaunch`.
 
 How often each app was opened is kept in
-`~/.local/state/yu-panda/launcher-usage.json`.
+`~/.local/state/yu-panda/launcher-usage.json`, and the chosen sound source in
+`media-source.json` beside it. `mkdir` makes those folders. It reads
+`~/.config/yu-panda/` and Ryoku's flags file (game mode), and writes
+`launcher.json` there when you change the icon size. No network requests of its
+own.
 
 It needs `fd` for file results; without it only apps and the web are listed.
 

@@ -57,6 +57,7 @@ ShellRoot {
                 if (Quickshell.env("YU_LANG"))
                     I18n.configLang = Quickshell.env("YU_LANG");
                 appLook.style = styles.byId(shell.wantedStyle);
+                appPrefs.styleId = shell.wantedStyle;
                 appPrefs.value = Object.assign({}, appPrefs.value,
                     { mode: Quickshell.env("YU_MODE") || "centered", image: shell.image,
                       iconSize: Quickshell.env("YU_ICONS") || "medium" });
