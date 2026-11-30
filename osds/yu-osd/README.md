@@ -1,0 +1,37 @@
+# Yu OSD
+
+The pill Ryoku shows when the volume, microphone, brightness or keyboard layout
+changes, in three styles: Oriental Brutalismo (blocks and a seal square), Galdr
+(crystal shards and a light) and Shizuka (one brush stroke). Colours come from
+your colour scheme.
+
+- Muted state, and a second colour above 100% when volume boost is on.
+- Lying at the foot of the screen, or standing at its right side, per style.
+- Reduced motion and Ryoku's game mode remove the movement.
+
+## Install
+
+RyoStore -> On-screen displays -> **Yu OSD**, then Settings -> Overlays and pick
+it. To try it: the Try button there.
+
+## Style and options: Yu Settings
+
+The style and the position are chosen in **Yu Settings** (page
+**Notifications**), a small app that the store cannot install. Get it once:
+
+```sh
+git clone https://github.com/satodu/yu-panda ~/.local/share/yu-panda && ~/.local/share/yu-panda/app/install-app.sh
+```
+
+Keep the folder: the app runs from it. Without it the pill uses the Oriental
+Brutalismo style, at the bottom.
+
+## What it runs and touches
+
+Nothing is started and no device is read: it draws what the shell gives it. It
+reads `~/.config/yu-panda/style.json` and `osd.json`, and for game mode
+`~/.local/state/ryoku/flags.json`.
+
+## Licence
+
+GPL-3.0-or-later; see `LICENSE`.
