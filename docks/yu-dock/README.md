@@ -119,6 +119,12 @@ gone. The plank keeps its own length.
   the pointer can cross the gap.
 - The pill never magnifies.
 
+### Sound source
+
+With two or more players, a click on the player name in the card (`⇄`) goes to
+the next one (`Auto` follows the shell). The bar and the launcher follow the same
+choice, kept in `~/.local/state/yu-panda/media-source.json`.
+
 ### Fitting the edge
 
 The plank stays centred and the pill sits after it. When the edge is too short:
@@ -163,7 +169,8 @@ Editor.
 - Only local cover files are shown, which is what `Music.coverFor` returns.
 - The dock uses the shell's `Media` and `Music` services only. It asks `Music`
   for the playback clock while the card is open, and for Galdr's pill ticks.
-- Reduced motion removes every animation; the open and close delays remain.
+- Reduced motion and Ryoku's game mode remove every animation; the open and
+  close delays remain.
 
 ## The three looks
 
@@ -193,6 +200,13 @@ them casts a shadow. The only rim is the one printed on the hanko seal.
   nothing and takes no input.
 - With many apps the icons shrink so the plank fits the edge.
 - Reduced motion removes every animation.
+
+## What it runs and touches
+
+`mkdir` for its settings folder, nothing else. It reads `~/.config/yu-panda/`
+(`style.json`, `dock.json`) and Ryoku's flags file (game mode), and writes
+`~/.local/state/yu-panda/media-source.json` when you choose a sound source. No
+network requests of its own.
 
 ## Sizes
 

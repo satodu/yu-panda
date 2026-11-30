@@ -72,11 +72,11 @@ Item {
     }
 
     // ── the playback clock, only while the tick marks show ──────────────
-    readonly property bool showTicks: pill.runes && pill.side >= 30 && !Media.radio && Music.duration > 0
+    readonly property bool showTicks: pill.runes && pill.side >= 30 && !pill.track.radio && pill.track.duration > 0
     readonly property bool wantsClock: pill.live && pill.on && pill.showTicks
-    onWantsClockChanged: Music.hold(pill, pill.wantsClock)
-    Component.onCompleted: Music.hold(pill, pill.wantsClock)
-    Component.onDestruction: Music.hold(pill, false)
+    onWantsClockChanged: pill.track.hold(pill, pill.wantsClock)
+    Component.onCompleted: pill.track.hold(pill, pill.wantsClock)
+    Component.onDestruction: pill.track.hold(pill, false)
 
     // facet: a part shows once the 45-degree front has passed it
     function gate(along) {
@@ -290,8 +290,8 @@ Item {
                         visible: pill.showTicks
                         readonly property real step: Math.max(4, pill.look.px(6))
                         readonly property int count: Math.max(4, Math.floor(pill.textLength / step))
-                        readonly property int lit: Music.duration > 0
-                            ? Math.round(count * Math.max(0, Math.min(1, Music.position / Music.duration))) : 0
+                        readonly property int lit: pill.track.duration > 0
+                            ? Math.round(count * Math.max(0, Math.min(1, pill.track.position / pill.track.duration))) : 0
                         topPadding: pill.look.px(3)
                         spacing: step - Math.max(1, Math.round(pill.look.k))
                         Repeater {

@@ -14,6 +14,9 @@ import Ryoku.Ui.Singletons
 QtObject {
     id: root
 
+    // Ryoku's game mode, told by the dock; Yu Settings draws without it
+    property bool game: false
+
     // The style object (styles/<id>/Style.qml).
     required property var style
     // Icon size asked for, room along the edge, and the number of apps.
@@ -179,9 +182,9 @@ QtObject {
     function label(s) { return root.val("uppercaseLabels", false) ? String(s).toUpperCase() : String(s); }
 
     // ── motion ──────────────────────────────────────────────────────────
-    // Tokens.dur() zeroes every duration under reduced motion.
+    // Zero under reduced motion (Tokens.dur) and in Ryoku's game mode.
     function ms(base, cap) {
-        return Tokens.dur(Math.round(Math.min(cap, base * root.val("motionScale", 1))));
+        return root.game ? 0 : Tokens.dur(Math.round(Math.min(cap, base * root.val("motionScale", 1))));
     }
     readonly property int appearMs: root.cut ? root.ms(280, 1200)
         : root.facet ? root.ms(420, 1200) : root.ms(520, 1200)

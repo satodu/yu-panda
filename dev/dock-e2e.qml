@@ -3,6 +3,7 @@ import QtTest
 import Quickshell
 import Quickshell.Io
 import Ryoku.Ui.Singletons
+import "dock/styles"
 
 // Injected by dev/dock-e2e.sh beside the dock: points, clicks and changes the
 // settings the way the desktop would, checks the geometry and grabs pictures.
@@ -259,7 +260,33 @@ Item {
                 driver.point(driver.pill());
             },
             () => {}, () => {},
-            () => driver.check("the music card too", driver.shows("AO VIVO"))
+            () => driver.check("the music card too", driver.shows("AO VIVO")),
+            // ── another source ──────────────────────────────────────────
+            () => {
+                driver.media.radio = false;
+                const player = (name, title) => ({ dbusName: name, identity: name, trackTitle: title,
+                    trackArtist: "Someone", trackAlbum: "", isPlaying: false, canTogglePlaying: true,
+                    canGoNext: false, canGoPrevious: false, canSeek: false, length: 90, position: 5,
+                    positionChanged: () => {} });
+                MediaSource.all = [player("Firefox", "A video"), player("Spotify", "Another song")];
+                MediaSource.select("Spotify");
+            },
+            () => {}, () => {},
+            () => {
+                driver.check("the pill and card show the chosen source", driver.shows("Another song")
+                    && !driver.shows("A video"));
+                const pick = driver.find(i => i.objectName === "sourcePick");
+                driver.check("the card names it and offers the next", pick !== null
+                    && pick.text.indexOf("⇄") > 0 && pick.text.toLowerCase().indexOf("spotify") >= 0);
+                if (pick)
+                    input.mouseClick(pick, pick.width / 2, pick.height / 2);
+            },
+            () => {}, () => {},
+            () => {
+                driver.check("a click goes on to the next: Auto", MediaSource.automatic
+                    && driver.shows("A song with a rather long title that will not fit"));
+                MediaSource.all = [];
+            }
         );
         return list;
     }

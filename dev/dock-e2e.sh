@@ -113,6 +113,14 @@ for p in glob.glob(root + "/*.qml"):
     s = s.replace("import shell.services\n", 'import "stubs"\n')
     s = s.replace("import shell.modules.stage.frame\n", "").replace("import stage\n", "")
     open(p, "w").write(s)
+# the sound source reads the stand-in Media too, and never the real session bus
+p = root + "/styles/MediaSource.qml"
+s = open(p).read()
+for old, new in (("import shell.services\n", 'import "../stubs"\n'),
+                 ("property var all: Mpris.players ? Mpris.players.values : []", "property var all: []")):
+    assert s.count(old) == 1, ("MediaSource.qml changed: update dev/dock-e2e.sh", old)
+    s = s.replace(old, new)
+open(p, "w").write(s)
 p = root + "/Dock.qml"
 s = open(p).read()
 def swap(old, new):

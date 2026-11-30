@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import shell.services
+import "styles"
 import "lib/shapes.js" as Shapes
 import Ryoku.Ui.Singletons
 import "lib/strings.js" as Strings
@@ -51,15 +52,13 @@ Item {
 
     // ── the song's clock, only while the card shows ─────────────────────
     readonly property bool wantsClock: way.reveal > 0
-    onWantsClockChanged: Music.hold(card, card.wantsClock)
-    Component.onCompleted: Music.hold(card, card.wantsClock)
-    Component.onDestruction: Music.hold(card, false)
+    onWantsClockChanged: card.track.hold(card, card.wantsClock)
+    Component.onCompleted: card.track.hold(card, card.wantsClock)
+    Component.onDestruction: card.track.hold(card, false)
 
-    readonly property bool radio: Media.radio === true
-    readonly property real duration: card.radio ? 0 : Music.duration
-    // the service interpolates while playing; paused, the player has the answer
-    readonly property real position: Media.playing || !card.track.player ? Music.position
-        : card.track.player.position
+    readonly property bool radio: card.track.radio
+    readonly property real duration: card.track.duration
+    readonly property real position: card.track.position
     readonly property bool seekable: card.track.present && card.duration > 0 && card.track.player !== null
         && card.track.player.canSeek
     function clock(seconds) { return card.duration > 0 ? Music.stamp(seconds) : "--:--"; }
@@ -236,10 +235,14 @@ Item {
                 }
             }
             Text {
+                objectName: "sourcePick"
+                // with more than one player a click goes to the next
+                readonly property string shown: (MediaSource.several && MediaSource.automatic ? "Auto · " : "")
+                    + card.track.source
                 x: card.width - width - card.u(card.runes ? 36 : 20)
                 y: card.u(15) + (card.u(20) - height) / 2
                 width: Math.min(implicitWidth, card.u(118))
-                text: card.settle ? card.track.source : card.track.source.toUpperCase()
+                text: (card.settle ? shown : shown.toUpperCase()) + (MediaSource.several ? "  ⇄" : "")
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 maximumLineCount: 1
@@ -249,6 +252,13 @@ Item {
                 font.weight: card.cut ? Font.Bold : card.settle ? Font.Light : Font.Medium
                 font.letterSpacing: card.u(card.settle ? 1.5 : 2)
                 opacity: card.gate(220, 25)
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -card.u(8)
+                    enabled: MediaSource.several
+                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: MediaSource.cycle()
+                }
             }
 
             // ── the sleeve ──────────────────────────────────────────────
@@ -483,7 +493,7 @@ Item {
                 fraction: card.duration > 0 ? card.position / card.duration : 0
                 usable: card.open && card.seekable
                 opacity: card.gate(144, 348)
-                onSought: at => Music.seek(at * card.duration)
+                onSought: at => card.track.seek(at)
             }
             Text {
                 visible: !card.radio

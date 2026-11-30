@@ -43,12 +43,13 @@ Item {
     Prefs { id: prefs }
 
     // the now-playing pill: switched on, and something playing
-    readonly property bool musicOn: prefs.media && Media.present
+    readonly property bool musicOn: prefs.media && MediaSource.present
     Track { id: song }
 
     Look {
         id: skinLook
         style: YuStyle.current
+        game: Calm.game
         edge: root.edge
         floating: prefs.floating
         sideDecor: prefs.decor

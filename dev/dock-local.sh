@@ -33,7 +33,7 @@ if grep -qsE '^import "styles"' "$src"/*.qml; then
   out="$store/docks/$id/styles"
   rm -rf "$out"
   mkdir -p "$out"
-  cp "$here/styles/YuStyle.qml" "$here/styles/StyleLoader.qml" "$here/styles/qmldir" "$here/styles/prefs.js" "$here/styles/i18n.js" "$out/"
+  cp "$here/styles/YuStyle.qml" "$here/styles/StyleLoader.qml" "$here/styles/MediaSource.qml" "$here/styles/Calm.qml" "$here/styles/qmldir" "$here/styles/prefs.js" "$here/styles/i18n.js" "$out/"
   for style in "$here"/styles/*/Style.qml; do
     name="$(basename "$(dirname "$style")")"
     mkdir -p "$out/$name"
