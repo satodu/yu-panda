@@ -1,0 +1,35 @@
+# Yu Card
+
+A Ryoku notification card in three styles: Oriental Brutalismo (hard block and
+seal), Galdr (cut crystal and runes) and Shizuka (ink on paper). Colours come
+from your colour scheme.
+
+- Countdown drawn the style's way; images follow your notification setting.
+- A click on the card runs the default action; the other actions wait behind the
+  expand button; a used action dismisses the card.
+- Reduced motion removes the decorative movement.
+
+## Install
+
+RyoStore -> Notifications -> **Yu Card**, then Settings -> Overlays and pick it.
+
+## Style and options: Yu Settings
+
+The style and this item's options are chosen in **Yu Settings**, a small app that
+the store cannot install. Get it once, from the project's repository:
+
+```sh
+git clone https://github.com/satodu/yu-panda ~/.local/share/yu-panda && ~/.local/share/yu-panda/app/install-app.sh
+```
+
+It adds **Yu Settings** to the app menu. Keep the folder: the app runs from it.
+Without it the item uses the Oriental Brutalismo style and its default options.
+
+## What it runs and touches
+
+Nothing is started. It reads `~/.config/yu-panda/style.json` and creates that
+folder if it is missing. Dismissing and actions go through the shell.
+
+## Licence
+
+GPL-3.0-or-later; see `LICENSE`.

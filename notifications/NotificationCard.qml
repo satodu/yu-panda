@@ -29,6 +29,25 @@ Rectangle {
 
     property real us: 1
 
+    // A still copy inside Yu Settings: it must never reach the notification
+    // service, whose first use would start a second notification server.
+    property bool preview: false
+    // the time that still copy shows, in Yu Settings' language
+    property string previewTime: "now"
+
+    // Packed as a RyoStore design (notifications/yu-card): the shell's host owns
+    // arrival and timers, so the card neither slides in nor pauses them, a
+    // click on its body runs the default action, and a used action dismisses.
+    property bool hosted: false
+    property bool showImages: true
+    function use(action) {
+        if (action)
+            action.invoke();
+        if (card.hosted)
+            Notifs.dismiss(card.notif);
+        card.actionInvoked();
+    }
+
     property bool ready: false
     Component.onCompleted: card.ready = true
 
@@ -115,7 +134,7 @@ Rectangle {
     // Avatar sources: the notification image (a photo, album art) wins; the app
     // icon resolves by name/path, then desktop entry, then lower-cased app name.
     readonly property string imageSource: {
-        const img = card.n().image || "";
+        const img = card.showImages ? String(card.n().image || "") : "";
         if (img.length === 0)
             return "";
         return (img.charAt(0) === "/") ? "file://" + img : img;
@@ -141,7 +160,7 @@ Rectangle {
     HoverHandler {
         id: cardHover
         onHoveredChanged: {
-            if (!card.countingDown || !card.notif) return;
+            if (card.preview || card.hosted || !card.countingDown || !card.notif) return;
             if (hovered)
                 Notifs.pausePopup(card.notif);
             else
@@ -150,7 +169,7 @@ Rectangle {
     }
 
     Component.onDestruction: {
-        if (cardHover.hovered && card.notif)
+        if (!card.preview && !card.hosted && cardHover.hovered && card.notif)
             Notifs.resumePopup(card.notif);
     }
 
@@ -160,7 +179,8 @@ Rectangle {
     NumberAnimation on remaining {
         id: timerAnim
         running: card.countingDown
-        paused: cardHover.hovered
+        paused: !card.hosted && cardHover.hovered
+        loops: card.preview ? Animation.Infinite : 1
         from: 1
         to: 0
         duration: Math.max(1, card.lifespanMs)
@@ -626,7 +646,8 @@ Rectangle {
     readonly property real wipeE: card.reveal * (card.width + card.wipeSlant) + 1
     property real sweep: 1
     readonly property bool reduced: Motion.reduce
-    readonly property bool wantsReveal: card.compact && !card.unifiedFrame && !card.reduced && card.motionK > 0
+    readonly property bool wantsReveal: card.compact && !card.unifiedFrame && !card.hosted && !card.reduced
+        && card.motionK > 0
     readonly property bool revealing: card.reveal < 1
     // Slide direction follows the corner the popup list anchors to.
     readonly property real slideDir: card.transformOrigin === Item.TopLeft ? -1 : card.transformOrigin === Item.Top ? 0 : 1
@@ -659,7 +680,15 @@ Rectangle {
         NumberAnimation { target: card; property: "sweep"; from: 0; to: 1; duration: Math.max(1, Math.round(Motion.dur(520) * card.motionK)); easing.type: Easing.InOutCubic }
     }
     function playReveal() {
-        if (!card.wantsReveal) { card.reveal = 1; return; }
+        if (!card.wantsReveal) {
+            card.reveal = 1;
+            // the light still crosses a hosted card once: it moves nothing
+            if (card.hosted && card.isFacet && !card.reduced && card.motionK > 0) {
+                card.sweep = 0;
+                sweepAnim.start();
+            }
+            return;
+        }
         card.reveal = 0;
         if (card.isFacet) card.sweep = 0;
         revealStart.start();
@@ -735,6 +764,16 @@ Rectangle {
         opacity: (card.isCut || card.isFacet) ? 1 : Math.min(1, card.reveal * 1.4)
     }
 
+    // under everything else, so the buttons keep their own clicks
+    MouseArea {
+        objectName: "cardBody"
+        anchors.fill: parent
+        enabled: card.hosted && card.defaultAction !== null
+        visible: enabled
+        cursorShape: Qt.PointingHandCursor
+        onClicked: card.use(card.defaultAction)
+    }
+
     Text {
         id: bodyMeasure
         visible: false
@@ -795,14 +834,18 @@ Rectangle {
             layer.enabled: true
         }
 
+        // a picture that does not load leaves the app's icon, not a hole
+        readonly property bool pictured: picture.status === Image.Ready
+
         Rectangle {
             anchors.fill: parent
             radius: avatarMask.radius
-            visible: card.imageSource === ""
+            visible: !avatar.pictured
             color: Qt.rgba(card.accent.r, card.accent.g, card.accent.b, 0.18)
         }
 
         Image {
+            id: picture
             anchors.fill: parent
             visible: card.imageSource !== ""
             source: card.imageSource
@@ -820,8 +863,8 @@ Rectangle {
             anchors.centerIn: parent
             width: parent.width * 0.62
             height: width
-            visible: card.imageSource === "" && card.iconSource !== "" && status === Image.Ready
-            source: card.imageSource === "" ? card.iconSource : ""
+            visible: !avatar.pictured && card.iconSource !== "" && status === Image.Ready
+            source: avatar.pictured ? "" : card.iconSource
             sourceSize.width: width * 2
             sourceSize.height: height * 2
             fillMode: Image.PreserveAspectFit
@@ -831,7 +874,7 @@ Rectangle {
 
         MaterialIcon {
             anchors.centerIn: parent
-            visible: card.imageSource === "" && !appIconImg.visible
+            visible: !avatar.pictured && !appIconImg.visible
             text: card.critical ? "priority_high" : "notifications"
             fill: 1
             font.pixelSize: parent.width * 0.5
@@ -840,7 +883,7 @@ Rectangle {
 
         // App badge over a notification image.
         Rectangle {
-            visible: card.imageSource !== "" && card.iconSource !== ""
+            visible: avatar.pictured && card.iconSource !== ""
             width: parent.width * 0.44
             height: width
             radius: Math.min(width / 2, card.smallRadius)
@@ -899,7 +942,7 @@ Rectangle {
                 anchors.right: btnRow.left
                 anchors.rightMargin: Theme.paddingSm * card.us
                 anchors.verticalCenter: parent.verticalCenter
-                text: Notifs.timeLabel(card.notif)
+                text: card.preview ? card.previewTime : Notifs.timeLabel(card.notif)
                 color: Theme.onSurfaceVariant
                 opacity: 0.8
                 font.family: card.family
@@ -916,11 +959,7 @@ Rectangle {
                 HeaderButton {
                     glyph: "open_in_new"
                     visible: card.defaultAction !== null
-                    onClicked: {
-                        if (card.defaultAction)
-                            card.defaultAction.invoke();
-                        card.actionInvoked();
-                    }
+                    onClicked: card.use(card.defaultAction)
                 }
 
                 HeaderButton {
@@ -933,7 +972,7 @@ Rectangle {
                 HeaderButton {
                     glyph: "close"
                     activeColor: Theme.error
-                    onClicked: Notifs.dismiss(card.notif)
+                    onClicked: if (!card.preview) Notifs.dismiss(card.notif)
                 }
             }
         }
@@ -1010,10 +1049,7 @@ Rectangle {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            actionBtn.modelData.invoke();
-                            card.actionInvoked();
-                        }
+                        onClicked: card.use(actionBtn.modelData)
                         HoverHandler { id: actionHov }
                     }
                 }
