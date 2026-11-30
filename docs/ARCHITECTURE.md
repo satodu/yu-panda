@@ -21,6 +21,26 @@ Docks are the exception: a dock is a self-contained product (one folder with a
 | `notifications/STYLE.md` | not installed | Full spec, reapply steps, reference code, changelog for the card. |
 | `services/Notifs.qml` | overlay `services/` | Notification service overlay; adds `pausePopup` / `resumePopup`. |
 | `docks/<id>/` | see `DOCKS.md` | One dock per folder. |
+| `launchers/<id>/` | `dev/launcher-local.sh` | One app launcher per folder. |
+| `app/` | menu entry only (`app/install-app.sh`) | Yu Settings: choose the style, and set that style's launcher, dock and notification options. |
+| `styles/` | overlay `styles/`, and copied into each packaged dock and launcher | Style definitions, the active style (`YuStyle.qml`) and per-style options (`prefs.js`). |
+
+## Yu Settings (`app/`)
+
+A standalone Quickshell window (`qs -p app/shell.qml`), drawn in the chosen
+style: `Panel.qml` holds state and actions, `parts/` the controls, `pages/` one
+file per page. Colours come from the scheme roles (`Look.qml`, which extends the
+launcher's). Only the three style cards use their own palettes, read from
+`colorschemes/`. The app links to a few files of the launcher (`BaseLook.qml`,
+`launcherlib/`, `parts/Surface.qml`, `parts/Poly.qml`).
+
+Settings in `~/.config/yu-panda/`:
+
+| File | Content |
+| --- | --- |
+| `style.json` | `{"style": "<id>"}`, the chosen style |
+| `app.json` | `{"useStyleColors": bool}` |
+| `launcher.json`, `dock.json` | per-style options with a flat fallback (`styles/prefs.js`) |
 
 ## Data flow (notifications)
 

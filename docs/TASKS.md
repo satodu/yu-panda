@@ -35,6 +35,8 @@ motion rows at the end.) Values are numbers or strings, never colours.
 | `gap` | int | base spacing between items |
 | `iconScale` | real | multiplier on the shared icon size |
 | `fontFamily` | string | primary family, with fallback handled by the caller |
+| `displayFamily` | string | family for titles and big numbers, fallback handled by the caller |
+| `monoFamily` | string | family for small meta text, fallback handled by the caller |
 | `fontWeight` | int | default weight |
 | `letterSpacing` | real | px |
 | `uppercaseLabels` | bool | labels and tags in capitals |

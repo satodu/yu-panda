@@ -134,13 +134,15 @@ dock per style later. Details are in `docks/yu-dock/README.md`.
 
 - A dock may not import outside its folder, so `Dock.qml` does `import "styles"`
   and `dev/dock-local.sh` copies `styles/` (`YuStyle.qml`, `StyleLoader.qml`,
-  `qmldir`, `*/Style.qml`) into `<checkout>/docks/<id>/styles/` for any dock
+  `qmldir`, `prefs.js`, `*/Style.qml`) into `<checkout>/docks/<id>/styles/` for any dock
   with that import line. `styles/` in this repo stays the only source. Never
   commit the copy.
-- The dock has its own settings in `~/.config/yu-panda/dock.json`
-  `{"floating": true, "media": true}`, read live. The Yu Panda app (`app/`) has
-  the switches ("Dock flutuante", "Mostrar música"). Missing or invalid means
-  off.
+- The dock has its own settings in `~/.config/yu-panda/dock.json`, read live
+  and kept per style: `{"floating": true, "styles": {"galdr": {"media": true}}}`
+  (merge rules in `styles/prefs.js`). Yu Settings (`app/`) has the switches
+  ("Dock flutuante", "Mostrar música", "Decorações laterais"). Missing or
+  invalid means off, except `decor`, which is on unless `false`.
+  `dev/dock-prefs-e2e.sh` checks the reading off screen.
 - The music pill and card use `Media` and `Music` from `shell.services`.
   `AUTHORING.md` allows the shell's services but documents neither, so a Ryoku
   update could change them. The dock does not use `MusicPreview` (Ryoku's own

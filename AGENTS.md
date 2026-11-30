@@ -49,13 +49,40 @@ yu-panda/
   README.md            human overview
   install.sh           copy parts into the Ryoku overlay, materialize, reload
   docks/<id>/          one folder per dock (Dock.qml, README.md, LICENSE, assets/)
+  launchers/<id>/      app launchers (Main.qml, README.md); local install: dev/launcher-local.sh
   dev/                 local test helpers: dock-local.sh, fixtures/ (never installed by install.sh)
-  app/                 small standalone picker for style and colours (qs -p app/shell.qml)
+  app/                 Yu Settings: style, then that style's launcher, dock and top bar options (qs -p app/shell.qml)
   colorschemes/        one Ryoku colour scheme per concept (install: dev/scheme-local.sh)
-  notifications/       restyled card + STYLE.md (the spec and reapply guide)
+  barstyles/<id>/      top bars; local install: dev/bar-local.sh
+  notifications/       restyled card + STYLE.md; yu-card/ is its store item
+  store/               words and licence of each RyoStore item (docs/STORE.md)
   services/            service overlays (Notifs.qml)
   docs/                ARCHITECTURE, RYOKU-CONTEXT, DOCKS, ART-CONCEPT, WORKFLOW, ROADMAP
 ```
+
+## Text and language
+
+Parts follow the language set in Ryoku, live. English source strings are the
+keys; `styles/i18n.js` translates, and each part keeps its own catalog with at
+least `pt_BR` (`app/strings.js`, `launchers/yu-launcher/lib/strings.js`,
+`docks/yu-dock/lib/strings.js`). Pass `I18n.lang` from `Ryoku.Ui.Singletons`.
+Brand kanji and runes are never translated.
+`node --test dev/app-i18n.test.mjs` fails when a used key is missing.
+
+## Tests
+
+```sh
+node --test dev/app-i18n.test.mjs dev/launcher-lib.test.mjs
+dev/app-e2e.sh          # Yu Settings, every page, style and language
+dev/launcher-e2e.sh     # launcher keys, options and language
+dev/dock-e2e.sh         # dock and its launcher button on all four edges
+dev/dock-prefs-e2e.sh   # dock settings
+dev/bar-e2e.sh          # top bar, panels, power, calendar and phone
+dev/notification-e2e.sh # the notification store item
+dev/store-check.sh      # the store's own checks, on a temporary copy
+```
+
+All run off screen against temporary settings.
 
 ## Where to read next
 
@@ -67,6 +94,7 @@ yu-panda/
 | The art concepts that drive the look | `docs/ART-CONCEPT.md` |
 | Edit, test, reload, undo loop | `docs/WORKFLOW.md` |
 | What is done and what is next | `docs/ROADMAP.md` |
+| RyoStore items, checks and what is left | `docs/STORE.md` |
 | The notification card spec and reapply steps | `notifications/STYLE.md` |
 
 ## Machine vault
@@ -78,4 +106,4 @@ questions GUI-first (Ryoku Hub page / Settings) before naming a command.
 ## Open questions (ask the owner, do not guess)
 
 - Which art concept (Oriental Brutalismo, Galdr, Shizuka) drives the first dock.
-- The repo licence. None is set yet; do not add one without asking.
+- (Decided) The repo licence is GPL-3.0-or-later; see `LICENSE` and `NOTICE`.

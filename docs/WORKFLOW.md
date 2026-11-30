@@ -20,6 +20,17 @@
 5. Errors: `journalctl --user -u ryoku-shell --since "-1min" | rg -i notif`,
    `qs log -c shell -f`.
 
+## Test the app, the launcher and the dock settings
+
+All run off screen against temporary settings; they do not touch the desktop.
+
+```sh
+node --test dev/launcher-lib.test.mjs   # merge rules and launcher logic
+dev/app-e2e.sh <out-dir>                # clicks through Yu Settings, renders every page
+dev/launcher-e2e.sh                     # keys and per-style options in the launcher
+dev/dock-prefs-e2e.sh                   # the dock follows style and file
+```
+
 ## Undo
 
 - One overlay file: `ryoku reset quickshell/shell/<path-inside-shell>`.
