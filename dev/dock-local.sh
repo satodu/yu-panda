@@ -33,7 +33,7 @@ if grep -qsE '^import "styles"' "$src"/*.qml; then
   out="$store/docks/$id/styles"
   rm -rf "$out"
   mkdir -p "$out"
-  cp "$here/styles/YuStyle.qml" "$here/styles/StyleLoader.qml" "$here/styles/qmldir" "$out/"
+  cp "$here/styles/YuStyle.qml" "$here/styles/StyleLoader.qml" "$here/styles/qmldir" "$here/styles/prefs.js" "$here/styles/i18n.js" "$out/"
   for style in "$here"/styles/*/Style.qml; do
     name="$(basename "$(dirname "$style")")"
     mkdir -p "$out/$name"
@@ -42,6 +42,10 @@ if grep -qsE '^import "styles"' "$src"/*.qml; then
   echo "copied styles/ into docks/$id/styles/"
 fi
 
+if [ -f "$here/store/docks/$id.json" ]; then
+  cp "$here/LICENSE" "$store/docks/$id/LICENSE"
+  python3 "$here/dev/store-entry.py" "$store" docks "$id" --bump
+else
 # Add the registry entry if missing, otherwise bump the patch version so the
 # store offers the change as an update.
 python3 - "$store/docks/registry.json" "$id" <<'PY'
@@ -65,6 +69,7 @@ else:
 json.dump(d, open(p, "w"), indent=2)
 open(p, "a").write("\n")
 PY
+fi
 
 (cd "$store" && python3 tools/pack-product.py "docks/$id")
 

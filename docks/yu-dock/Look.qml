@@ -25,6 +25,8 @@ QtObject {
     property bool floating: false
     // Whether the music pill stands beside the plank, so both must fit the edge.
     property bool hasMedia: false
+    // Whether the plank starts with the launcher button.
+    property bool launcherButton: false
     // Height of the screen, which the music card must fit.
     property real tallest: 1080
 
@@ -66,6 +68,11 @@ QtObject {
         : root.has("ruler") ? root.baseChamfer + 22
         : root.has("ink") ? 42 : root.basePad * 2
 
+    // The launcher button's slot and the break that sets it apart from the apps,
+    // at the reference icon size.
+    readonly property real baseButtonBreak: 8
+    readonly property real baseButton: root.launcherButton ? 44 + root.baseGap + root.baseButtonBreak : 0
+
     // ── the music pill, a second plank beside the dock ──────────────────
     // Along the pill, at the reference icon size: lead, cover, break, words,
     // break, three buttons, tail. The words give way first, from the most to the
@@ -86,7 +93,7 @@ QtObject {
     // The icon size, shrunk when the plank (and the pill) would not fit along
     // the edge.
     readonly property real wanted: root.wantedSize * root.val("iconScale", 1)
-    readonly property real baseLength: root.baseLead + root.baseTail
+    readonly property real baseLength: root.baseLead + root.baseButton + root.baseTail
         + root.appCount * (44 + root.baseGap)
         + (root.hasMedia ? root.basePillGap + root.basePillMin : 0)
     readonly property real iconSize: Math.max(12, Math.min(root.wanted,
@@ -105,6 +112,8 @@ QtObject {
     // One app's slot along the plank: the icon and its share of the gaps.
     readonly property real slot: Math.round(root.iconSize + root.gap)
     readonly property real lead: root.px(root.baseLead)
+    // What the launcher button takes before the first app; 0 without it.
+    readonly property real buttonSpace: root.launcherButton ? root.slot + root.px(root.baseButtonBreak) : 0
     readonly property real tail: root.px(root.baseTail)
     readonly property real pillGap: Math.max(8, root.px(root.basePillGap))
     readonly property real pillLead: root.px(root.basePillLead)

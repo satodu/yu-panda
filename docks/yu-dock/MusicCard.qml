@@ -2,6 +2,9 @@ import QtQuick
 import QtQuick.Shapes
 import shell.services
 import "lib/shapes.js" as Shapes
+import Ryoku.Ui.Singletons
+import "lib/strings.js" as Strings
+import "styles/i18n.js" as Translate
 
 // The music card that opens over the pill: large cover, title, artist, album,
 // progress with times and seek, the transport and the player's name, laid out and
@@ -523,7 +526,7 @@ Item {
                     color: card.look.accent
                 }
                 Text {
-                    text: "LIVE"
+                    text: Translate.tr(Strings.CATALOG, I18n.lang, "LIVE")
                     color: card.look.text
                     font.family: card.look.family
                     font.pixelSize: card.f(12)

@@ -6,39 +6,60 @@ default and can float off it.
 
 ## Install
 
-From the repo root, with a ryostore checkout next to the repo (or set
-`RYOSTORE_CHECKOUT`):
+RyoStore -> Docks -> **Yu Dock**, then right-click the desktop, Edit desktop ->
+Dock -> Dock design & settings, and pick it.
+
+From the repository, while developing: `dev/dock-local.sh yu-dock`
+(a ryostore checkout next to the repo, or `RYOSTORE_CHECKOUT`). `Dock.qml`
+imports `styles/`, which the script copies into the packaged dock: edit the
+repo's `styles/` only, then repack.
+
+## Style and options: Yu Settings
+
+The style and this item's options are chosen in **Yu Settings**, a small app that
+the store cannot install. Get it once, from the project's repository:
 
 ```sh
-dev/dock-local.sh yu-dock
+git clone https://github.com/satodu/yu-panda ~/.local/share/yu-panda && ~/.local/share/yu-panda/app/install-app.sh
 ```
 
-Then pick it: right-click the desktop, Edit desktop -> Dock -> Dock design &
-settings. After a change, run the script again.
-
-The folder does not load straight from the repo: `Dock.qml` imports `styles/`,
-which the script copies from the repo's `styles/` into the packaged dock. Edit
-styles in the repo's `styles/` only, then repack.
+It adds **Yu Settings** to the app menu. Keep the folder: the app runs from it.
+Without it the item uses the Oriental Brutalismo style and its default options.
 
 ## Choosing the style
 
 The dock reads `~/.config/yu-panda/style.json`, `{"style":"<id>"}`, where the id
-is `oriental-brutalismo`, `galdr` or `shizuka`. The yu-panda style picker writes
-that file. A missing file or an unknown id means `oriental-brutalismo`.
+is `oriental-brutalismo`, `galdr` or `shizuka`. The Yu Settings app writes that
+file. A missing file or an unknown id means `oriental-brutalismo`.
 
 Colours always come from your colour scheme, through the role names in the style.
 
-## Floating
+## Options per style
 
-Turn on **Dock flutuante** in the Yu Panda app. It writes
-`~/.config/yu-panda/dock.json`:
+Open **Yu Settings** from the app menu, page **Dock**. Every style keeps its own
+options. The app writes `~/.config/yu-panda/dock.json`, and the dock follows the
+file and the chosen style live:
 
 ```json
-{ "floating": true }
+{
+    "floating": true,
+    "styles": {
+        "galdr": { "floating": false, "media": true }
+    }
+}
 ```
 
-The dock reads the file live. A missing folder or file, bad JSON or any value
-other than `true` mean flush.
+For each key (`floating`, `media`, `decor`, `launcherButton`), the value under `styles.<id>` wins.
+The top-level key is the fallback for every style (a file written before options
+were per style keeps working), then the default. Unknown keys are preserved.
+**Restore default** removes the chosen style's own values, so the fallback
+applies again.
+
+## Floating
+
+Turn on **Floating dock** in Yu Settings. It sets `"floating"` for the chosen
+style. A missing folder or file, bad JSON or any value other than `true` mean
+flush.
 
 When floating:
 
@@ -51,11 +72,36 @@ When floating:
   can move from the edge to the plank. That strip takes clicks. With auto-hide
   off the gap is click-through.
 
+## Launcher button
+
+Turn on **Launcher button** in Yu Settings. It sets `"launcherButton": true` for
+the chosen style. The default is off, and anything other than `true` means off.
+
+The button is the first slot of the plank, before the apps and a little apart
+from them: left on the top and bottom edges, at the top on the side edges. A click
+opens the launcher you picked in Ryoku Settings, on that monitor; a second click
+closes it. It flips the same flag as the shell's launcher shortcut
+(`ShellState`), so no command runs.
+
+| Oriental Brutalismo | Galdr | Shizuka |
+| --- | --- | --- |
+| square seal with the style's kanji, fuller on hover | rune on a solid cut plate, brackets and a light bar on hover | one brush kanji, a pale wash on hover |
+
+It never magnifies and does not magnify the app beside it. Its name tag reads
+**Applications**. It follows auto-hide, floating, full screen and the Stage
+Editor (where it does nothing). The plank counts its slot, so with many apps the
+icons shrink to fit.
+
+## Language
+
+The button's name tag and the music card's **LIVE** follow the language set in
+Ryoku (`lib/strings.js`). App names come from the apps.
+
 ## Now playing
 
-Turn on **Mostrar música** in the Yu Panda app. It writes `"media": true` into
-the same `~/.config/yu-panda/dock.json`; the other keys are kept. The default is
-off, and anything other than `true` means off.
+Turn on **Show music** in Yu Settings. It sets `"media": true` for the chosen
+style in the same file; the other keys are kept. The default is off, and
+anything other than `true` means off.
 
 While something plays, a **music pill** stands beside the dock: its own surface,
 the same thickness as the plank, in the same style, with a clear gap between
@@ -177,7 +223,8 @@ settle stays under 1.2 s.
 | --- | --- |
 | `Dock.qml` | host contract, window, input mask, hide and reveal, pill and card placement |
 | `Look.qml` | sizes, colours, type and motion taken from the style |
-| `Prefs.qml` | reads `dock.json` live |
+| `Prefs.qml` | reads `dock.json` live, for the active style (`styles/prefs.js`) |
+| `LauncherButton.qml` | the optional launcher button |
 | `Plank.qml` | app row and entrance |
 | `PlankSkin.qml` | the plank's body and decoration |
 | `Tile.qml` | one app: icon, hover, indicator, open-app marks, clicks |
@@ -189,6 +236,11 @@ settle stays under 1.2 s.
 | `Slab.qml`, `Hanko.qml`, `Brackets.qml`, `LightBar.qml` | shared style pieces |
 | `Entrance.qml` | how pill and card come and go |
 | `lib/shapes.js` | polygon clipping and ink shapes |
+| `lib/strings.js` | the dock's words per language |
+
+Yu Settings draws its dock preview with `Look.qml`, `PlankSkin.qml`, `Slab.qml`
+and `LauncherButton.qml` (through the `app/dockparts` link), so those must not
+import `styles/` or the shell's services.
 
 ## Limitations
 
@@ -200,8 +252,12 @@ settle stays under 1.2 s.
 
 ## End decorations
 
-`"decor": false` in `~/.config/yu-panda/dock.json` hides the decorations at the
-two ends of the plank (dot matrix, hanko, kanji, rune tag, ruler, brackets) and
+`"decor": false` in `~/.config/yu-panda/dock.json` (per style, see above) hides
+the decorations at the two ends of the plank (dot matrix, hanko, kanji, rune tag, ruler, brackets) and
 shortens those ends. The ink washes and spatter stay. Default is `true`; the
-picker app has the switch "Decorações laterais". The music pill is not affected:
+Yu Settings app has the switch **Side decorations**. The music pill is not affected:
 it keeps its lead decoration and ends plainly (Galdr keeps its ruler).
+
+## Licence
+
+GPL-3.0-or-later; see `LICENSE`.

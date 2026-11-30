@@ -1,33 +1,30 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+// Not in the repo folder: dev/dock-local.sh copies the repo's styles/ here.
+import "styles"
+import "styles/prefs.js" as Store
 
-// The dock's own settings: ~/.config/yu-panda/dock.json
-// {"floating": false, "media": false, "decor": true}. Read live. A missing
-// folder or file or bad JSON give those defaults: "floating" and "media" need
-// true, "decor" is off only when false. The dock only reads it; the Yu
-// Panda app writes it.
+// The dock's own settings: ~/.config/yu-panda/dock.json, read live for the
+// active style (see styles/prefs.js): a style's own values under "styles", the
+// flat top-level keys as fallback. A missing folder or file or bad JSON give the
+// defaults: "floating", "media" and "launcherButton" need true, "decor" is off
+// only when false.
+// The dock only reads the file; the Yu Settings app writes it.
 Item {
     id: prefs
 
     readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/yu-panda"
-    property bool floating: false
+    // the file as last read
+    property string text: ""
+    readonly property var value: Store.dock(Store.effective(Store.parse(prefs.text), YuStyle.currentId))
+    readonly property bool floating: prefs.value.floating
     // show the now-playing block while something plays
-    property bool media: false
+    readonly property bool media: prefs.value.media
     // the decorations at the two ends of the plank
-    property bool decor: true
-
-    function read() {
-        let data = null;
-        try {
-            data = JSON.parse(file.text());
-        } catch (e) {
-            data = null;
-        }
-        prefs.floating = data?.floating === true;
-        prefs.media = data?.media === true;
-        prefs.decor = data?.decor !== false;
-    }
+    readonly property bool decor: prefs.value.decor
+    // a button on the plank that opens the app launcher
+    readonly property bool launcherButton: prefs.value.launcherButton
 
     // A file cannot be watched inside a folder that does not exist. Make it,
     // then (re)read the file.
@@ -40,7 +37,6 @@ Item {
     FileView {
         id: file
         path: prefs.dir + "/dock.json"
-        // the first read is immediate, so a floating dock never starts flush
         blockLoading: true
         watchChanges: true
         printErrors: false
@@ -50,13 +46,14 @@ Item {
             reload();
             mkdir.running = true;
         }
-        onLoaded: prefs.read()
-        onLoadFailed: {
-            prefs.floating = false;
-            prefs.media = false;
-            prefs.decor = true;
-        }
+        onLoaded: prefs.text = file.text()
+        onLoadFailed: prefs.text = ""
     }
 
-    Component.onCompleted: mkdir.running = true
+    Component.onCompleted: {
+        // blockLoading reads only when asked: ask now, so a floating dock never
+        // starts flush
+        prefs.text = file.text();
+        mkdir.running = true;
+    }
 }

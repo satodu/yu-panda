@@ -148,8 +148,9 @@ Item {
             // grows away from the screen edge
             transformOrigin: tile.edge === "bottom" ? Item.Bottom : tile.edge === "top" ? Item.Top
                 : tile.edge === "left" ? Item.Left : Item.Right
-            scale: !tile.magnify ? 1 : tile.distance === 0 ? 1 + tile.look.magnifyBy
-                : tile.distance === 1 ? 1 + tile.look.magnifyNear : 1
+            // pressed, the icon gives a little towards the screen edge
+            scale: (tap.pressed ? 0.88 : 1) * (!tile.magnify ? 1 : tile.distance === 0 ? 1 + tile.look.magnifyBy
+                : tile.distance === 1 ? 1 + tile.look.magnifyNear : 1)
             Behavior on scale {
                 NumberAnimation { duration: tile.look.slideMs; easing.type: tile.look.appearCurve }
             }
@@ -237,6 +238,7 @@ Item {
     }
 
     TapHandler {
+        id: tap
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         onTapped: (point, button) => {
             if (button === Qt.RightButton) {

@@ -5,9 +5,11 @@ import Ryoku.Ui.Singletons
 import shell.services
 import shell.modules.stage.frame
 import stage
+import "lib/strings.js" as Strings
 // Not in the repo folder: dev/dock-local.sh copies the repo's styles/ here when
 // it packs the dock, so the styles keep one source.
 import "styles"
+import "styles/i18n.js" as Translate
 
 // Yu Dock: one plank on a screen edge, flush with it or floating off it, that
 // wears the active yu-panda style (Oriental Brutalismo, Galdr or Shizuka) and
@@ -51,6 +53,7 @@ Item {
         floating: prefs.floating
         sideDecor: prefs.decor
         hasMedia: root.musicOn
+        launcherButton: prefs.launcherButton
         tallest: root.screenHeight
         wantedSize: root.wantedSize
         // leave the ends of the edge free, more of it on a side edge for bars
@@ -76,6 +79,16 @@ Item {
 
     readonly property bool fullscreen: Wm.outputHasFullscreen(root.screenName)
     readonly property bool menuHere: Dock.menuOpen && Dock.menuScreen === root.screenName
+    // The user's chosen launcher on this monitor: the same flag the shell's own
+    // launcher shortcut flips (ShellState), so it opens whichever is selected.
+    function openLauncher() {
+        if (root.stageEditing)
+            return;
+        const state = ShellState.forScreen(root.screen);
+        if (state)
+            state.launcherOpen = !state.launcherOpen;
+    }
+
     // ── the pointer ─────────────────────────────────────────────────────
     // On any part of the dock: plank, pill, card or the strips between.
     readonly property bool pointerOn: plank.hovered || peekHover.hovered || pill.hovered
@@ -267,6 +280,8 @@ Item {
                 pins: root.pins
                 screenName: root.screenName
                 magnify: root.magnify
+                buttonName: Translate.tr(Strings.CATALOG, I18n.lang, "Applications")
+                onLauncherAsked: root.openLauncher()
 
                 // At rest it is flush with the edge, or the gap off it. Hidden,
                 // it slides off and leaves its sliver on the edge; for a
