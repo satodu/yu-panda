@@ -52,6 +52,21 @@ Item {
         input.mouseClick(item);
     }
 
+    // press on an item, carry it onto another and let go: `at` pixels from the
+    // target's left edge, or its middle with -1
+    function drag(from, to, at) {
+        const item = driver.find(from), goal = driver.find(to);
+        if (!item || !goal) {
+            driver.check("found " + from + " and " + to, false);
+            return;
+        }
+        const spot = goal.mapToItem(item, at < 0 ? goal.width / 2 : at, goal.height / 2);
+        input.mousePress(item, 10, 10);
+        input.mouseMove(item, 30, 14);
+        input.mouseMove(item, spot.x, spot.y);
+        input.mouseRelease(item, spot.x, spot.y);
+    }
+
     FileView { id: reader; blockLoading: true; printErrors: false }
     FileView { id: writer; blockWrites: true; printErrors: false }
     function read(name) {
@@ -208,7 +223,7 @@ Item {
                 const all = driver.read("launcher.json");
                 driver.check("writes layout into the style", mine.mode === "centered");
                 driver.check("writes size, engine and switch", mine.iconSize === "medium" && mine.engine === "duckduckgo" && mine.hero === false);
-                driver.check("remove writes an empty image", mine.image === "");
+                driver.check("remove asks for no image", mine.image === "none");
                 driver.check("flat keys untouched", all.mode === "fullscreen" && all.iconSize === "tiny" && all.engine === "google" && all.image !== "");
                 driver.check("unknown keys kept", all.mystery === 7);
                 driver.check("controls follow", t().launcher.mode === "centered" && t().launcher.hero === false);
@@ -297,31 +312,69 @@ Item {
             () => {
                 driver.check("top bar page opens", t().page === "barra" && driver.find("format-full") !== null);
                 driver.check("bar flat keys are the fallback", t().bar.format === "islands" && t().bar.stats === false
+                    && t().bar.layout.hidden.indexOf("stats") >= 0
                     && t().bar.workspaces === "a" && t().bar.settingsButton === true);
                 driver.click("format-full");
             },
-            () => driver.click("workspaces-c"),
             () => driver.click("height-56"),
-            () => driver.click("bar-windowTitle"),
-            () => driver.click("bar-media"),
-            () => driver.click("bar-stats"),
+            () => driver.click("chip-workspaces"),
+            () => driver.click("workspaces-c"),
+            () => driver.click("count-3"),
+            () => driver.click("bar-workspaceDot"),
+            () => driver.click("chip-clock"),
+            () => driver.click("bar-date"),
             () => driver.click("bar-weather"),
-            () => driver.click("bar-launcherButton"),
-            () => driver.click("bar-settingsButton"),
-            () => driver.click("bar-power"),
-            () => driver.click("bar-power"),
+            () => driver.click("chip-tray"),
+            () => driver.click("tray-less"),
+            () => driver.click("tray-color-original"),
+            () => driver.click("tray-size-large"),
+            () => driver.click("bar-trayAlert"),
+            () => driver.click("chip-menu"),
+            () => driver.click("left-launcher"),
+            () => driver.click("chip-media"),
+            () => driver.click("item-hide"),
+            () => driver.click("chip-stats"),
+            () => driver.click("item-show"),
+            // drag the volume to the start of the left zone
+            () => driver.drag("chip-volume", "chip-menu", 2),
+            () => driver.drag("chip-power", "zone-hidden", -1),
+            () => {},
+            () => {
+                const mine = driver.own("bar.json", "shizuka");
+                driver.check("a dragged chip lands where it was dropped", mine.layout.left[0] === "volume"
+                    && mine.layout.left[1] === "menu" && mine.layout.right.indexOf("volume") < 0);
+                driver.check("hidden by the button and by the shelf", mine.layout.hidden.indexOf("media") >= 0
+                    && mine.layout.hidden.indexOf("power") >= 0 && mine.layout.hidden.indexOf("stats") < 0);
+                driver.check("the preview follows", driver.find("preview-volume") !== null
+                    && driver.find("preview-media") === null);
+                driver.check("a drag shows the item's options", driver.find("options-title").text === "Power button");
+                driver.click("preview-bar");
+            },
+            () => {
+                const mine = driver.own("bar.json", "shizuka");
+                driver.check("the bar's own options come back", driver.find("height-56") !== null);
+                driver.check("bar writes the item options", mine.workspaceCount === 3 && mine.workspaceDot === false
+                    && mine.date === false && mine.weather === false && mine.trayMax === 4 && mine.trayColor === "original"
+                    && mine.traySize === "large" && mine.trayAlert === false && mine.leftButton === "launcher");
+                driver.click("nav-notificacoes");
+            },
+            () => driver.click("osd-side"),
+            () => {
+                driver.check("the pill position is kept per style", driver.own("osd.json", "shizuka").position === "side"
+                    && t().osd.position === "side");
+                driver.click("nav-barra");
+            },
+            () => {},
             () => {
                 const mine = driver.own("bar.json", "shizuka");
                 const all = driver.read("bar.json");
                 driver.check("bar writes format and model", mine.format === "full" && mine.workspaces === "c"
                     && mine.height === 56 && t().bar.height === 56);
-                driver.check("bar writes every switch", mine.windowTitle === false && mine.media === false && mine.stats === true
-                    && mine.weather === false && mine.launcherButton === false && mine.settingsButton === false);
                 driver.check("bar flat and unknown keys stay", all.format === "islands" && all.stats === false && all.mystery === 3);
                 driver.click("nav-estilo");
             },
             () => {
-                driver.check("bar summary", driver.text("summary-barra") === "Full bar · Brush numbers · 10 of 15 items");
+                driver.check("bar summary", driver.text("summary-barra") === "Full bar · Brush numbers · 13 of 15 items");
                 driver.write("style.json", { style: "galdr" });
             },
             () => {},
@@ -329,6 +382,7 @@ Item {
                 driver.check("another style keeps its own bar", t().bar.format === "islands" && t().bar.workspaces === "a");
                 driver.click("nav-barra");
             },
+            () => driver.click("chip-workspaces"),
             () => driver.click("workspaces-b"),
             () => {
                 driver.check("second style has its own model", driver.own("bar.json", "galdr").workspaces === "b"

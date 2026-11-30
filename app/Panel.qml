@@ -34,6 +34,7 @@ Item {
     readonly property var launcher: launcherStore.value
     readonly property var dock: dockStore.value
     readonly property var bar: barStore.value
+    readonly property var osd: osdStore.value
     // the three workspace models of each style, "a" to "c"
     readonly property var workspaceModels: ({
         "oriental-brutalismo": [appLook.t("Red plate"), appLook.t("Stamped seal"), appLook.t("Type only")],
@@ -125,6 +126,10 @@ Item {
         root.report(true, null);
         barStore.reset();
     }
+    function setOsd(key, value) {
+        root.report(true, null);
+        osdStore.set(key, value);
+    }
     function pickImage() { picker.open(); }
 
     onPageChanged: {
@@ -166,6 +171,15 @@ Item {
         normalize: Store.bar
         styleId: YuStyle.currentId
         onSaveError: root.saveFailed(barStore.path)
+    }
+
+    StyleSettings {
+        id: osdStore
+        name: "osd.json"
+        keys: Store.OSD_KEYS
+        normalize: Store.osd
+        styleId: YuStyle.currentId
+        onSaveError: root.saveFailed(osdStore.path)
     }
 
     CommandRunner {

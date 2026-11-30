@@ -9,7 +9,7 @@ function load(path, names) {
     return new Function(src + "\nreturn {" + names.join(",") + "};")();
 }
 const S = load("launchers/yu-launcher/lib/search.js", ["rank", "counts", "matchRange", "highlight", "move", "rankFiles"]);
-const C = load("launchers/yu-launcher/lib/config.js", ["normalize", "imageUrl", "stepIconSize", "DEFAULTS"]);
+const C = load("launchers/yu-launcher/lib/config.js", ["normalize", "imageUrl", "picture", "stepIconSize", "DEFAULTS"]);
 const P = load("styles/prefs.js", ["parse", "stringify", "own", "effective", "change", "reset", "dock", "DOCK_KEYS",
     "bar", "BAR_KEYS", "BAR_DEFAULTS"]);
 const W = load("app/summary.js", ["launcher", "dock", "bar", "fileName"]);
@@ -66,6 +66,10 @@ test("config falls back on bad input", () => {
     assert.equal(C.normalize('{"media":"yes"}').media, true);
     assert.equal(C.imageUrl("/a b/c#.png"), "file:///a%20b/c%23.png");
     assert.equal(C.imageUrl("relative.png"), "");
+    // "" is the style's own picture, "none" is no picture
+    assert.equal(C.picture("", "file:///own.webp"), "file:///own.webp");
+    assert.equal(C.picture("none", "file:///own.webp"), "");
+    assert.equal(C.picture("/mine.png", "file:///own.webp"), "file:///mine.png");
 });
 
 // ── per-style options (styles/prefs.js) ─────────────────────────────────
@@ -129,19 +133,21 @@ test("dock defaults", () => {
     assert.deepEqual(P.DOCK_KEYS, Object.keys(P.dock({})));
 });
 test("bar options: the shared contract with the top bar", () => {
-    const defaults = { format: "full", height: 48, workspaces: "a", windowTitle: true, media: true, stats: true,
-        weather: true, launcherButton: true, settingsButton: true, showWorkspaces: true, clock: true, date: true,
-        bluetooth: true, network: true, volume: true, notifications: true, power: true, phone: true };
-    assert.deepEqual(P.bar({}), defaults);
+    const { layout, ...defaults } = P.bar({});
     assert.deepEqual(P.BAR_DEFAULTS, defaults);
-    assert.deepEqual(P.BAR_KEYS, Object.keys(defaults));
-    assert.deepEqual(P.bar({ format: "x", workspaces: "d", media: "no", stats: 0, mystery: 1 }), defaults);
+    assert.deepEqual(P.BAR_KEYS, Object.keys(defaults).concat(["layout"]));
+    assert.deepEqual(layout, { left: ["menu", "battery", "workspaces", "window"], middle: ["clock", "media"],
+        right: ["stats", "tray", "phone", "bluetooth", "network", "volume", "notifications", "settings", "power"],
+        hidden: [] });
+    assert.deepEqual(P.bar({ format: "x", workspaces: "d", media: "no", stats: 0, trayMax: "9", mystery: 1 }),
+        P.bar({}));
+    assert.equal(P.bar({ trayMax: 99 }).trayMax, 10);
     const set = P.bar({ format: "islands", workspaces: "c", windowTitle: false, settingsButton: false });
     assert.equal(set.format, "islands");
     assert.equal(set.workspaces, "c");
     assert.equal(set.windowTitle, false);
     assert.equal(set.settingsButton, false);
-    assert.equal(set.launcherButton, true);
+    assert.equal(set.leftButton, "menu");
 });
 test("bar options are per style, like the launcher's", () => {
     const data = { format: "islands", styles: { galdr: { workspaces: "b" } } };
@@ -150,7 +156,7 @@ test("bar options are per style, like the launcher's", () => {
     assert.deepEqual(P.reset(data, "galdr", P.BAR_KEYS), { format: "islands" });
 });
 test("summary words describe the real options", () => {
-    assert.equal(W.launcher(C.normalize("{}"), t), "Centred · medium icons · no image");
+    assert.equal(W.launcher(C.normalize("{}"), t), "Centred · medium icons · with image");
     assert.equal(W.launcher(C.normalize('{"mode":"fullscreen","iconSize":"tiny","image":"/a.png"}'), t),
         "Fullscreen · very small icons · with image");
     assert.equal(W.dock(P.dock({}), t), "On the edge · no music · with decorations");
@@ -158,7 +164,7 @@ test("summary words describe the real options", () => {
         "Floating · no music · with decorations · with launcher button");
     assert.equal(W.bar(P.bar({}), "Red plate", t), "Full bar · Red plate · all items");
     assert.equal(W.bar(P.bar({ format: "islands", media: false, weather: false }), "Crystals", t),
-        "Islands · Crystals · 13 of 15 items");
+        "Islands · Crystals · 14 of 15 items");
     assert.equal(W.fileName("file:///a/b%20c.png"), "b c.png");
     assert.equal(W.fileName("/a/100%.png"), "100%.png");
     assert.equal(W.fileName("file:///a/100%.png"), "100%.png");

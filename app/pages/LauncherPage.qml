@@ -178,7 +178,8 @@ Item {
             Image {
                 id: picture
                 anchors.fill: parent
-                source: Config.imageUrl(page.value.image)
+                source: Config.picture(page.value.image, Qt.resolvedUrl(
+                    "../../launchers/yu-launcher/assets/hero-" + page.panel.styleId + ".webp"))
                 asynchronous: true
                 fillMode: Image.PreserveAspectCrop
                 sourceSize: Qt.size(216, 216)
@@ -209,14 +210,16 @@ Item {
                 width: parent.width
                 elide: Text.ElideMiddle
                 look: page.look
-                text: page.value.image === "" ? page.look.t("No image") : Summary.fileName(page.value.image)
+                text: page.value.image === "" ? page.look.t("Style's own image")
+                    : page.value.image === "none" ? page.look.t("No image") : Summary.fileName(page.value.image)
             }
             Label {
                 y: 52
                 width: parent.width
                 elide: Text.ElideRight
                 look: page.look
-                text: picture.status === Image.Error || (page.value.image !== "" && Config.imageUrl(page.value.image) === "")
+                text: picture.status === Image.Error || (page.value.image !== "" && page.value.image !== "none"
+                        && Config.imageUrl(page.value.image) === "")
                     ? page.look.t("Could not open this image.") : page.look.t("Shown behind the clock and weather.")
                 color: page.look.muted
                 font.pixelSize: 12
@@ -228,19 +231,27 @@ Item {
                 spacing: 8
                 PushButton {
                     objectName: "image-choose"
-                    width: Math.min(130, (imageButtons.width - 8) * 0.54)
+                    width: (imageButtons.width - 16) / 3
                     look: page.look
                     text: page.look.t("Choose")
                     primary: true
                     onAct: page.panel.pickImage()
                 }
                 PushButton {
-                    objectName: "image-remove"
-                    width: Math.min(110, (imageButtons.width - 8) * 0.46)
+                    objectName: "image-original"
+                    width: (imageButtons.width - 16) / 3
                     look: page.look
-                    text: page.look.t("Remove")
+                    text: page.look.t("Original")
                     armed: page.value.image !== ""
                     onAct: page.set("image", "")
+                }
+                PushButton {
+                    objectName: "image-remove"
+                    width: (imageButtons.width - 16) / 3
+                    look: page.look
+                    text: page.look.t("Remove")
+                    armed: page.value.image !== "none"
+                    onAct: page.set("image", "none")
                 }
             }
         }

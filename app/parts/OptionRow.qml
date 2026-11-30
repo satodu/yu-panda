@@ -27,6 +27,7 @@ Item {
         Label {
             look: root.look
             text: root.hint
+            visible: text !== ""
             width: parent.width
             elide: Text.ElideRight
             color: root.look.muted

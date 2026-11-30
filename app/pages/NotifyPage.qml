@@ -8,7 +8,7 @@ Item {
     property var look
     property var panel
 
-    implicitHeight: 612
+    implicitHeight: 738
 
     // what the test button sends, with the two actions a real app would offer
     readonly property var sample: ({
@@ -109,5 +109,20 @@ Item {
             armed: !page.panel.notifyBusy
             onAct: page.panel.sendTestNotification()
         }
+    }
+
+    // ── the volume and brightness pill (the yu-osd design) ──────────────
+    Heading { y: 636; look: page.look; text: page.look.t("Volume and brightness pill") }
+    Choice {
+        y: 668
+        width: parent.width
+        look: page.look
+        prefix: "osd-"
+        options: [
+            { key: "bottom", label: page.look.t("Lying, at the bottom") },
+            { key: "side", label: page.look.t("Standing, at the right side") }
+        ]
+        current: page.panel.osd.position
+        onChose: key => page.panel.setOsd("position", key)
     }
 }

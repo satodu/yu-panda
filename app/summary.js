@@ -6,7 +6,7 @@
 function launcher(v, t) {
     const icons = { tiny: t("very small icons"), small: t("small icons"), medium: t("medium icons") };
     return [v.mode === "fullscreen" ? t("Fullscreen") : t("Centred"), icons[v.iconSize],
-        v.image !== "" ? t("with image") : t("no image")].join(" · ");
+        v.image !== "none" ? t("with image") : t("no image")].join(" · ");
 }
 
 // The launcher button is named only when it is there.
@@ -18,11 +18,10 @@ function dock(v, t) {
 
 // `model` is the name of the workspace model in this style, already translated.
 function bar(v, model, t) {
-    const switches = [v.launcherButton, v.showWorkspaces, v.windowTitle, v.clock, v.date, v.weather, v.media,
-        v.stats, v.phone, v.bluetooth, v.network, v.volume, v.notifications, v.settingsButton, v.power];
-    const shown = switches.filter(on => on).length;
+    const shown = v.layout.left.length + v.layout.middle.length + v.layout.right.length;
+    const all = shown + v.layout.hidden.length;
     return [v.format === "islands" ? t("Islands") : t("Full bar"), model,
-        shown === switches.length ? t("all items") : t("%1 of %2 items", [shown, switches.length])].join(" · ");
+        shown === all ? t("all items") : t("%1 of %2 items", [shown, all])].join(" · ");
 }
 
 // The last part of a path or file:// URL, readable.
