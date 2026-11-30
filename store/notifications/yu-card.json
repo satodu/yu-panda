@@ -1,0 +1,15 @@
+{
+  "name": "Yu Card",
+  "author": "Panda",
+  "upstream": "https://github.com/satodu/yu-panda/tree/main/notifications/yu-card",
+  "summary": "Notification card in three styles",
+  "description": "A notification card cut, faceted or brushed after the chosen style: Oriental Brutalismo, Galdr or Shizuka, with the style's countdown and decorations. Pick the style with the Yu Settings app.",
+  "tags": [
+    "ink",
+    "crystal",
+    "brutalist"
+  ],
+  "accent": "#e1ded0",
+  "surface": "#191111",
+  "license": "GPL-3.0-or-later"
+}

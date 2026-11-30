@@ -1,0 +1,15 @@
+{
+  "name": "Yu Dock",
+  "author": "Panda",
+  "upstream": "https://github.com/satodu/yu-panda/tree/main/docks/yu-dock",
+  "summary": "A plank that wears three styles",
+  "description": "A dock in Oriental Brutalismo, Galdr and Shizuka, flush or floating, with open-app marks, an optional launcher button and a music pill with its own card. Pick the style and options with the Yu Settings app.",
+  "tags": [
+    "music",
+    "floating",
+    "configurable"
+  ],
+  "accent": "#e1ded0",
+  "surface": "#191111",
+  "license": "GPL-3.0-or-later"
+}
