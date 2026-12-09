@@ -35,9 +35,9 @@ copy of the checkout, and fails while a preview is still a stand-in.
       `assets/preview.webp` now are off-screen renders with example data.
 - [ ] Push this repo: every `upstream` link and the Yu Settings install command
       point at `github.com/satodu/yu-panda`.
-- [ ] Try on the real desktop: two monitors, held restart and shut down, calendar
-      events, KDE Connect with a phone (notifications, dismiss, browse, send,
-      pairing), the store card with real notifications.
+- [x] Tried on the real desktop by the owner, in daily use: two monitors, held
+      restart and shut down, calendar events, KDE Connect with a phone, the
+      store card with real notifications.
 - [x] niri is not served: every row declares `"windowManager": "hyprland"`, so
       the Store greys the items out elsewhere.
 - [ ] Accept maintenance: updates, reports and a contact are yours.
