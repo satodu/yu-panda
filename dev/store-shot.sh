@@ -2,7 +2,9 @@
 # Take a real screenshot for a store item: wait, drag a rectangle over the part
 # to show, and it is saved as that product's assets/preview.webp. Nothing leaves
 # the machine.
-# Usage: dev/store-shot.sh <bar|launcher|dock|card|osd|menu> [seconds-to-wait]
+# Usage: dev/store-shot.sh <bar|launcher|dock|card|osd|menu> [seconds-to-wait] [area]
+# area: "X,Y WxH", or "top:N" for the top N pixels of the focused monitor (a
+# bar and its hover panel); without it, drag a rectangle.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 usage="usage: dev/store-shot.sh <bar|launcher|dock|card|osd|menu> [seconds]"
@@ -23,7 +25,20 @@ python3 -c 'import PIL' 2>/dev/null || { echo "store-shot.sh: python-pillow is n
 
 echo "Open what you want to show. Selection starts in $wait s."
 sleep "$wait"
-area="$(slurp)"
+case "${3:-}" in
+  "") area="$(slurp)" ;;
+  top:*)
+    command -v hyprctl >/dev/null && command -v python3 >/dev/null || { echo "store-shot.sh: top:N needs hyprctl" >&2; exit 1; }
+    area="$(hyprctl monitors -j | python3 -c '
+import json, sys
+n = int(sys.argv[1])
+m = next((m for m in json.load(sys.stdin) if m.get("focused")), None)
+if m is None:
+    sys.exit(1)
+print("%d,%d %dx%d" % (m["x"], m["y"], m["width"] / m.get("scale", 1), n))
+' "${3#top:}")" ;;
+  *) area="$3" ;;
+esac
 shot="$(mktemp --suffix=.png)"
 trap 'rm -f "$shot"' EXIT
 grim -g "$area" "$shot"
