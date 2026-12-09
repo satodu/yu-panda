@@ -274,6 +274,13 @@ shortens those ends. The ink washes and spatter stay. Default is `true`; the
 Yu Settings app has the switch **Side decorations**. The music pill is not affected:
 it keeps its lead decoration and ends plainly (Galdr keeps its ruler).
 
+## Maintenance
+
+Maintained by Panda (GitHub: [satodu](https://github.com/satodu)). Report
+problems at <https://github.com/satodu/yu-panda/issues>. Updates follow Ryoku's
+releases; if this item can no longer be maintained, that will be said here so it
+can be retired instead of breaking desktops.
+
 ## Licence
 
 GPL-3.0-or-later; see `LICENSE`.

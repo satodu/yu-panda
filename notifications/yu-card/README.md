@@ -31,6 +31,13 @@ options.
 
 Nothing is started. It reads `~/.config/yu-panda/style.json`. Dismissing and actions go through the shell.
 
+## Maintenance
+
+Maintained by Panda (GitHub: [satodu](https://github.com/satodu)). Report
+problems at <https://github.com/satodu/yu-panda/issues>. Updates follow Ryoku's
+releases; if this item can no longer be maintained, that will be said here so it
+can be retired instead of breaking desktops.
+
 ## Licence
 
 GPL-3.0-or-later; see `LICENSE`.
