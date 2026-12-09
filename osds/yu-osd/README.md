@@ -17,13 +17,14 @@ it. To try it: the Try button there.
 ## Style and options: Yu Settings
 
 The style and the position are chosen in **Yu Settings** (page
-**Notifications**), a small app that the store cannot install. Get it once:
+**Notifications**). It comes with **Yu Bar**: install that item and its menu
+button opens the app. Without the bar, get the app once:
 
 ```sh
 git clone https://github.com/satodu/yu-panda ~/.local/share/yu-panda && ~/.local/share/yu-panda/app/install-app.sh
 ```
 
-Keep the folder: the app runs from it. Without it the pill uses the Oriental
+Keep the folder: the app runs from it. Without the app the pill uses the Oriental
 Brutalismo style, at the bottom.
 
 ## What it runs and touches

@@ -15,14 +15,14 @@ and pick it. To go back, pick Ryoku's there.
 
 ## Style: Yu Settings
 
-The style is chosen in **Yu Settings**, a small app that the store cannot
-install. Get it once:
+The style is chosen in **Yu Settings**. It comes with **Yu Bar**: install that
+item and its menu button opens the app. Without the bar, get the app once:
 
 ```sh
 git clone https://github.com/satodu/yu-panda ~/.local/share/yu-panda && ~/.local/share/yu-panda/app/install-app.sh
 ```
 
-Keep the folder: the app runs from it. Without it the panel uses the Oriental
+Keep the folder: the app runs from it. Without the app the panel uses the Oriental
 Brutalismo style.
 
 ## What it runs and touches

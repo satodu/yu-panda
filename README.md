@@ -40,7 +40,10 @@ options; the bar itself is chosen elsewhere.
 Yu Settings, the launcher and the dock follow the language set in Ryoku
 (English and Brazilian Portuguese).
 
-## Only Yu Settings, for store installs
+## Only Yu Settings, without the bar
+
+Installing **Yu Bar** from the store already brings Yu Settings. Without the
+bar, for the other items:
 
 ```sh
 git clone https://github.com/satodu/yu-panda ~/.local/share/yu-panda && ~/.local/share/yu-panda/app/install-app.sh

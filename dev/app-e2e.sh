@@ -3,7 +3,8 @@
 # the files it writes and renders every page in every style, in English and in
 # Portuguese, to PNG. Settings,
 # state and pictures are temporary, and ryoku-shell and notify-send are replaced
-# by stand-ins that only log. Usage: dev/app-e2e.sh [out-dir]
+# by stand-ins that only log. Usage: [STAGED=1] dev/app-e2e.sh [out-dir]
+# STAGED=1 runs the app as app-stage.sh copies it for the bar item.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="$(mkdir -p "${1:-${TMPDIR:-/tmp}/yu-app-preview}" && cd "${1:-${TMPDIR:-/tmp}/yu-app-preview}" && pwd)"
@@ -29,7 +30,12 @@ for job in checks render; do
   # a copy of the repo's parts with the links kept, laid out as the real thing
   rm -rf "$work/repo" "$work/config" "$work/state"
   mkdir -p "$work/repo"
-  cp -a "$here/app" "$here/styles" "$here/launchers" "$here/docks" "$here/colorschemes" "$here/notifications" "$work/repo/"
+  if [ -n "${STAGED:-}" ]; then
+    # as it travels inside the bar item: plain files, nothing else of the repo
+    "$here/dev/app-stage.sh" "$work/repo/app"
+  else
+    cp -a "$here/app" "$here/styles" "$here/launchers" "$here/docks" "$here/colorschemes" "$here/notifications" "$work/repo/"
+  fi
   cp "$here/dev/app-e2e.qml" "$work/repo/app/Driver.qml"
   # the app's own entry file, with only the driver added beside its panel
   python3 - "$work/repo/app/shell.qml" <<'PY'

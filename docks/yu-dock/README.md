@@ -16,15 +16,17 @@ repo's `styles/` only, then repack.
 
 ## Style and options: Yu Settings
 
-The style and this item's options are chosen in **Yu Settings**, a small app that
-the store cannot install. Get it once, from the project's repository:
+The style and this item's options are chosen in **Yu Settings**. It comes with
+**Yu Bar**: install that item and its menu button opens the app. Without the bar,
+get the app once from the project's repository:
 
 ```sh
 git clone https://github.com/satodu/yu-panda ~/.local/share/yu-panda && ~/.local/share/yu-panda/app/install-app.sh
 ```
 
 It adds **Yu Settings** to the app menu. Keep the folder: the app runs from it.
-Without it the item uses the Oriental Brutalismo style and its default options.
+Without the app the item uses the Oriental Brutalismo style and its default
+options.
 
 ## Choosing the style
 

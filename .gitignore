@@ -6,4 +6,3 @@ __pycache__/
 *.bak-*
 .DS_Store
 out/
-app/preview/components/MaterialIcon.qml

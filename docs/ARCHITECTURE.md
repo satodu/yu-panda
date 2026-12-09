@@ -22,7 +22,7 @@ Docks are the exception: a dock is a self-contained product (one folder with a
 | `services/Notifs.qml` | overlay `services/` | Notification service overlay; adds `pausePopup` / `resumePopup`. |
 | `docks/<id>/` | see `DOCKS.md` | One dock per folder. |
 | `launchers/<id>/` | `dev/launcher-local.sh` | One app launcher per folder. |
-| `app/` | menu entry only (`app/install-app.sh`) | Yu Settings: choose the style, and set that style's launcher, dock and notification options. |
+| `app/` | menu entry (`app/install-app.sh`); also copied into the `yu-bar` item by `dev/app-stage.sh` | Yu Settings: choose the style, and set that style's launcher, dock and notification options. |
 | `styles/` | overlay `styles/`, and copied into each packaged dock and launcher | Style definitions, the active style (`YuStyle.qml`) and per-style options (`prefs.js`). |
 
 ## Yu Settings (`app/`)

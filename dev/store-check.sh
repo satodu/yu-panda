@@ -35,6 +35,8 @@ for item in barstyles/yu-bar launchers/yu-launcher docks/yu-dock; do
     cp -r "$f" "$out/"
   done
   styles_into "$out/styles"
+  # Yu Settings travels inside the bar item
+  [ "$id" = yu-bar ] && "$here/dev/app-stage.sh" "$out/app"
   cp "$here/LICENSE" "$out/LICENSE"
   pack "$category" "$id"
 done

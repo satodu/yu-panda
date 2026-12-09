@@ -38,15 +38,10 @@ STYLE -> **Yu Bar** -> Save. To go back, pick another bar there.
 
 ## Style and options: Yu Settings
 
-The style and this item's options are chosen in **Yu Settings**, a small app that
-the store cannot install. Get it once, from the project's repository:
-
-```sh
-git clone https://github.com/satodu/yu-panda ~/.local/share/yu-panda && ~/.local/share/yu-panda/app/install-app.sh
-```
-
-It adds **Yu Settings** to the app menu. Keep the folder: the app runs from it.
-Without it the item uses the Oriental Brutalismo style and its default options.
+The style and this item's options are chosen in **Yu Settings**. It comes with
+this item, in its own `app/` folder: install **Yu Bar** and the **Settings**
+button of the bar's menu (and of the bar, if you place it there) opens it. There
+is nothing else to install.
 
 ## What it needs
 

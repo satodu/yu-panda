@@ -47,6 +47,12 @@ for style in "$here"/styles/*/Style.qml; do
   cp "$style" "$out/styles/$name/"
 done
 
+# Yu Settings travels inside this item, so the bar's settings button opens it
+# with nothing else to install. Only the bar item carries it.
+if [ "$id" = yu-bar ]; then
+  "$here/dev/app-stage.sh" "$out/app"
+fi
+
 # The registry words and licence come from store/; the patch version rises so
 # the store offers the change as an update. Test fixtures keep a plain entry.
 cp "$here/LICENSE" "$out/LICENSE"

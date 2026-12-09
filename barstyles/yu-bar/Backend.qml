@@ -655,9 +655,21 @@ Item {
         if (root.slice)
             root.slice.launcherOpen = !root.slice.launcherOpen;
     }
-    // Yu Settings, installed by app/install-app.sh
+    // Yu Settings: the copy that comes in this item's own app/ folder, or else the
+    // menu entry that app/install-app.sh writes for a checkout of the repo
     readonly property string settingsId: "yu-panda"
-    readonly property bool hasSettings: root.entryById(root.settingsId) !== null
+    readonly property string appQml: Qt.resolvedUrl("app/shell.qml").toString().replace(/^file:\/\//, "")
+    property bool bundledApp: false
+    readonly property bool hasSettings: root.bundledApp || root.entryById(root.settingsId) !== null
+    FileView {
+        path: root.appQml
+        printErrors: false
+        onLoaded: root.bundledApp = true
+    }
+    Process {
+        id: appLaunch
+        command: ["qs", "-n", "-p", root.appQml]
+    }
     // The app runs once (`qs -n`): launching it again does nothing, so a window
     // already open, perhaps on another workspace, is brought up instead.
     function openSettings() {
@@ -665,6 +677,8 @@ Item {
             && String(w.title) === "Yu Settings");
         if (open)
             root.wm.focusWindow(open.id);
+        else if (root.bundledApp)
+            appLaunch.running = true;
         else
             root.launchApp(root.settingsId);
     }

@@ -179,7 +179,7 @@ Item {
                 id: picture
                 anchors.fill: parent
                 source: Config.picture(page.value.image, Qt.resolvedUrl(
-                    "../../launchers/yu-launcher/assets/hero-" + page.panel.styleId + ".webp"))
+                    "../launcherassets/hero-" + page.panel.styleId + ".webp"))
                 asynchronous: true
                 fillMode: Image.PreserveAspectCrop
                 sourceSize: Qt.size(216, 216)
