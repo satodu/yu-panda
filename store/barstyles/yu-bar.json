@@ -13,5 +13,7 @@
   ],
   "accent": "#e1ded0",
   "surface": "#191111",
-  "license": "GPL-3.0-or-later"
+  "license": "GPL-3.0-or-later",
+  "windowManager": "hyprland",
+  "windowManagerReason": "Written and tested on Hyprland only."
 }

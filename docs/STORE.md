@@ -38,8 +38,8 @@ copy of the checkout, and fails while a preview is still a stand-in.
 - [ ] Try on the real desktop: two monitors, held restart and shut down, calendar
       events, KDE Connect with a phone (notifications, dismiss, browse, send,
       pairing), the store card with real notifications.
-- [ ] Try on niri, which the store also serves, or declare `windowManager` in the
-      rows.
+- [x] niri is not served: every row declares `"windowManager": "hyprland"`, so
+      the Store greys the items out elsewhere.
 - [ ] Accept maintenance: updates, reports and a contact are yours.
 
 ## Submit (only when the owner asks)
