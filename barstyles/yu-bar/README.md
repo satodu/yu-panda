@@ -75,6 +75,15 @@ is nothing else to install.
 - Writes `~/.local/state/yu-panda/kde-device` (the phone you picked) and, when
   you add or remove one, Ryoku's calendar events.
 - Battery levels come from UPower; nothing is written there.
+- **Yu Settings** (the `app/` folder of this item) starts only when you click its
+  button: `qs -n -p <this item's folder>/app/shell.qml`, a second Quickshell
+  window that is not the desktop shell. It reads and writes the JSON files in
+  `~/.config/yu-panda/` (style, launcher, dock, bar, notifications, pill) and
+  nothing else. It reads Ryoku's `shell.json` for the language. On a click it
+  runs `ryoku-shell theme <name>` (apply a colour scheme or the wallpaper's
+  colours), `notify-send` (the test notification) and `mkdir` for its own
+  folder. Pictures you choose for the launcher are read from where they are.
+  It makes no network requests and never uses `sudo`.
 - No network requests of its own.
 
 ## Limits
