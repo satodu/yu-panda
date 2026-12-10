@@ -2,8 +2,8 @@
 # Drive the real app/shell.qml off screen. It clicks through every page, checks
 # the files it writes and renders every page in every style, in English and in
 # Portuguese, to PNG. Settings,
-# state and pictures are temporary, and ryoku-shell and notify-send are replaced
-# by stand-ins that only log. Usage: [STAGED=1] dev/app-e2e.sh [out-dir]
+# state and pictures are temporary, and ryoku-shell, notify-send and pkill are
+# replaced by stand-ins that only log. Usage: [STAGED=1] dev/app-e2e.sh [out-dir]
 # STAGED=1 runs the app as app-stage.sh copies it for the bar item.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -15,7 +15,7 @@ fingerprint() { { [ -d "$real" ] && find "$real" -type f -print0 | LC_ALL=C sort
 before="$(fingerprint)"
 
 mkdir -p "$work/bin" "$work/home/Pictures"
-for tool in ryoku-shell notify-send; do
+for tool in ryoku-shell notify-send pkill; do
   printf '#!/bin/sh\necho "%s $*" >> "%s"\n' "$tool" "$work/calls.log" > "$work/bin/$tool"
   chmod +x "$work/bin/$tool"
 done
@@ -73,7 +73,7 @@ PY
       'notify-send -a Yu Settings Test notification Current style: Galdr' \
       'notify-send -a Yu Settings Notificação de teste Estilo atual: Galdr' 'ryoku-shell theme yu-shizuka')"
     # the real notification card asks the shell for its icon index, which only reads
-    if [ "$(grep -vx 'ryoku-shell icons' "$work/calls.log" 2>/dev/null)" = "$expected" ]; then
+    if [ "$(grep -vxE 'ryoku-shell icons|pkill -USR1 -x kitty' "$work/calls.log" 2>/dev/null)" = "$expected" ]; then
       echo "E2E ok   only the expected commands ran"
     else
       echo "E2E FAIL commands run:"; cat "$work/calls.log" 2>/dev/null || true; status=1

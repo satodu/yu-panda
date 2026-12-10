@@ -83,6 +83,12 @@ Item {
         writer.path = driver.config + "/" + name;
         writer.setText(JSON.stringify(data));
     }
+    function kitty(name) {
+        reader.path = "";
+        reader.path = Quickshell.env("XDG_CONFIG_HOME") + "/kitty/" + name;
+        reader.reload();
+        return reader.text();
+    }
     function own(name, style) { return (driver.read(name).styles || {})[style] || {}; }
     // Ryoku's language, in the temporary shell.json the app watches
     function speak(lang) {
@@ -396,7 +402,54 @@ Item {
                 driver.write("style.json", { style: "shizuka" });
             },
             () => {},
-            () => driver.click("nav-estilo"),
+            // ── one monitor's own bar ───────────────────────────────────
+            () => {
+                t().screenNames = ["DP-1", "HDMI-A-2"];
+                driver.click("nav-barra");
+            },
+            () => driver.click("monitor-HDMI-A-2"),
+            () => driver.click("preview-bar"),
+            () => driver.click("height-32"),
+            () => {},
+            () => {
+                const all = driver.read("bar.json");
+                driver.check("a monitor keeps its own value", all.monitors["HDMI-A-2"].styles.shizuka.height === 32
+                    && all.styles.shizuka.height === 56 && t().bar.height === 32 && t().bar.workspaces === "c");
+                driver.click("monitor-");
+            },
+            () => {
+                driver.check("all monitors is untouched", t().bar.height === 56);
+                driver.click("monitor-HDMI-A-2");
+            },
+            () => driver.click("reset"),
+            () => {},
+            () => {
+                const all = driver.read("bar.json");
+                driver.check("reset forgets the monitor only", all.monitors === undefined
+                    && all.styles.shizuka.height === 56 && t().bar.height === 56);
+                driver.click("nav-estilo");
+            },
+            // ── the dark terminal ───────────────────────────────────────
+            () => driver.click("dark-terminal"),
+            () => {},
+            () => {
+                driver.check("dark terminal writes the palette", t().darkTerminal === true
+                    && driver.kitty("yu-dark.conf").indexOf("background #1C1B19") >= 0
+                    && driver.kitty("user.conf") === "globinclude yu-dark.conf\n");
+            },
+            () => driver.click("use-oriental-brutalismo"),
+            () => {},
+            () => {
+                driver.check("the palette follows the style", driver.kitty("yu-dark.conf").indexOf("background #171717") >= 0
+                    && driver.kitty("user.conf") === "globinclude yu-dark.conf\n");
+                driver.click("dark-terminal");
+            },
+            () => {},
+            () => {
+                driver.check("off removes the palette", t().darkTerminal === false && driver.kitty("yu-dark.conf") === "");
+                driver.write("style.json", { style: "shizuka" });
+            },
+            () => {},
             () => driver.click("use-oriental-brutalismo"),
             () => {
                 driver.check("card button changes the style", t().styleId === "oriental-brutalismo");
