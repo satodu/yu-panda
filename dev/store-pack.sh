@@ -35,12 +35,15 @@ for item in barstyles/yu-bar launchers/yu-launcher docks/yu-dock; do
   cp "$here/LICENSE" "$out/LICENSE"
   pack "$category" "$id"
 done
+rm -rf "$copy/notifications/yu-card"
 mkdir -p "$copy/notifications/yu-card"
 "$here/dev/notification-stage.sh" yu-card "$copy/notifications/yu-card"
 pack notifications yu-card
+rm -rf "$copy/osds/yu-osd"
 mkdir -p "$copy/osds/yu-osd"
 "$here/dev/osd-stage.sh" yu-osd "$copy/osds/yu-osd"
 pack osds yu-osd
+rm -rf "$copy/sidebars/yu-menu"
 mkdir -p "$copy/sidebars/yu-menu"
 "$here/dev/sidebar-stage.sh" yu-menu "$copy/sidebars/yu-menu"
 pack sidebars yu-menu
