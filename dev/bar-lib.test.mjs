@@ -9,8 +9,8 @@ function load(path, names) {
     const src = read(path).replace(".pragma library", "");
     return new Function(src + "\nreturn {" + names.join(",") + "};")();
 }
-const bar = "barstyles/yu-bar/";
-const P = load("styles/prefs.js", ["parse", "effective", "bar", "BAR_DEFAULTS"]);
+const bar = "package/qml/components/bar/yu-bar/";
+const P = load(bar + "styles/prefs.js", ["parse", "effective", "bar", "BAR_DEFAULTS"]);
 const H = load(bar + "lib/hover.js", ["initial", "enterItem", "leaveItem", "openElapsed", "enterPanel", "leavePanel",
     "closeElapsed", "click", "pin", "close", "remove", "openDelay", "confirm", "OPEN_DELAY", "SWITCH_DELAY"]);
 const W = load(bar + "lib/workspaces.js", ["slots", "active", "neighbour", "glyph", "label", "miniature"]);
@@ -20,7 +20,7 @@ const S = load(bar + "lib/system.js", ["kib", "processes", "cores", "route", "co
     "networks", "condition"]);
 const D = load(bar + "lib/draw.js", ["segments", "ticks", "crystal", "stroke", "blob", "enso", "line", "circle", "ICONS"]);
 const C = load(bar + "lib/strings.js", ["CATALOG"]).CATALOG;
-const I = load("styles/i18n.js", ["tr"]);
+const I = load(bar + "styles/i18n.js", ["tr"]);
 
 // ── options: the contract with Yu Settings ─────────────────────────────
 const options = (text, style) => P.bar(P.effective(P.parse(text), style));
@@ -37,7 +37,7 @@ test("the defaults of bar.json", () => {
     assert.deepEqual(options("not json", "galdr"), options("", "galdr"));
 });
 const Cells = load(bar + "lib/battery.js", ["list"]);
-const L = load("styles/prefs.js", ["bar", "barLayout", "barMove", "BAR_ITEMS", "BAR_LAYOUT"]);
+const L = load(bar + "styles/prefs.js", ["bar", "barLayout", "barMove", "BAR_ITEMS", "BAR_LAYOUT"]);
 test("the layout: from the old switches, then as saved", () => {
     const old = L.bar({ stats: false, leftButton: "none", trayMode: "arrow" });
     assert.deepEqual(old.layout.hidden, ["menu", "stats"]);
@@ -294,7 +294,7 @@ test("shapes are valid path data", () => {
 // ── the package ────────────────────────────────────────────────────────
 function qmlFiles(dir) {
     return readdirSync(url(dir), { withFileTypes: true }).flatMap(entry =>
-        entry.isDirectory() ? qmlFiles(dir + entry.name + "/")
+        entry.isDirectory() ? (["app", "styles"].includes(entry.name) ? [] : qmlFiles(dir + entry.name + "/"))
             : /\.(qml|js)$/.test(entry.name) ? [dir + entry.name] : []);
 }
 const sources = qmlFiles(bar).map(path => [path, read(path)]);

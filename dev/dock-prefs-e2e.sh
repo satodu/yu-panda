@@ -9,9 +9,9 @@ real="${XDG_CONFIG_HOME:-$HOME/.config}/yu-panda"
 fingerprint() { { [ -d "$real" ] && find "$real" -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum; } || true; }
 before="$(fingerprint)"
 
-# the packaged layout: the dock with a copy of styles/ inside, as dock-local.sh makes it
-cp -r "$here/docks/yu-dock" "$work/dock"
-cp -rL "$here/styles" "$work/dock/styles"
+# the component as it ships: its styles/ is already inside; the entry is renamed back
+cp -r "$here/package/qml/components/dock/yu-dock" "$work/dock"
+mv "$work/dock/Main.qml" "$work/dock/Dock.qml"
 mkdir -p "$work/config/yu-panda"
 echo '{"style":"galdr"}' > "$work/config/yu-panda/style.json"
 echo '{"floating":true,"media":true,"mystery":7,"styles":{"galdr":{"floating":false},"shizuka":{"decor":false}}}' \

@@ -7,7 +7,7 @@
 #   YU_HEIGHT=60           another bar height
 #   YU_NET=ethernet        a wired machine without Wi-Fi
 #   YU_BAR=<dir>           render another copy of the bar (an installed one)
-#   YU_LIVE_SCHEME=1       the default Ryoku scheme, not colorschemes/
+#   YU_LIVE_SCHEME=1       the default Ryoku scheme, not app/colorschemes/
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$here/dev/bar-harness.sh"
@@ -18,14 +18,14 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 status=0
 
-IFS=' ' read -r -a styles <<<"${YU_STYLES:-oriental-brutalismo galdr shizuka}"
+IFS=' ' read -r -a styles <<<"${YU_STYLES:-oriental-brutalismo galdr shizuka adwaita}"
 for style in "${styles[@]}"; do
   bar_stage "$work" "${YU_BAR:-}"
   cp "$here/dev/bar-preview.qml" "$work/shell.qml"
   printf '{"style":"%s"}\n' "$style" > "$work/config/yu-panda/style.json"
   scheme=""
   if [ -z "${YU_LIVE_SCHEME:-}" ]; then
-    for f in "$here/colorschemes"/*/*.json; do
+    for f in "$here/package/qml/components/bar/yu-bar/app/colorschemes"/*/*.json; do
       case "$(basename "$f" .json | tr 'A-Z ' 'a-z-')" in "yu-$style") scheme="$f" ;; esac
     done
   fi

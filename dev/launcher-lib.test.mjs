@@ -8,11 +8,11 @@ function load(path, names) {
         .replace(".pragma library", "");
     return new Function(src + "\nreturn {" + names.join(",") + "};")();
 }
-const S = load("launchers/yu-launcher/lib/search.js", ["rank", "counts", "matchRange", "highlight", "move", "rankFiles"]);
-const C = load("launchers/yu-launcher/lib/config.js", ["normalize", "imageUrl", "picture", "stepIconSize", "DEFAULTS"]);
-const P = load("styles/prefs.js", ["parse", "stringify", "own", "effective", "change", "reset", "dock", "DOCK_KEYS",
+const S = load("package/qml/components/launcher/yu-launcher/lib/search.js", ["rank", "counts", "matchRange", "highlight", "move", "rankFiles"]);
+const C = load("package/qml/components/launcher/yu-launcher/lib/config.js", ["normalize", "imageUrl", "picture", "stepIconSize", "DEFAULTS"]);
+const P = load("package/qml/components/bar/yu-bar/styles/prefs.js", ["parse", "stringify", "own", "effective", "change", "reset", "dock", "DOCK_KEYS",
     "bar", "BAR_KEYS", "BAR_DEFAULTS"]);
-const W = load("app/summary.js", ["launcher", "dock", "bar", "fileName"]);
+const W = load("package/qml/components/bar/yu-bar/app/summary.js", ["launcher", "dock", "bar", "fileName"]);
 // the translator summary.js is given, for a language with no catalog
 const t = (text, args) => (args || []).reduce((out, a, i) => out.split("%" + (i + 1)).join(String(a)), text);
 

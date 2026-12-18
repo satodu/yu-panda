@@ -13,10 +13,10 @@ real="${XDG_CONFIG_HOME:-$HOME/.config}/yu-panda"
 fingerprint() { { [ -d "$real" ] && find "$real" -type f -print0 | LC_ALL=C sort -z | xargs -0r sha256sum; } || true; }
 before="$(fingerprint)"
 
-# the packaged layout: the dock with a copy of styles/ inside, as dock-local.sh makes it
-cp -r "$here/docks/yu-dock" "$work/dock"
-cp -rL "$here/styles" "$work/dock/styles"
-cp -r "$here/colorschemes" "$work/colorschemes"
+# the component as it ships: its styles/ is already inside; the entry is renamed back
+cp -r "$here/package/qml/components/dock/yu-dock" "$work/dock"
+mv "$work/dock/Main.qml" "$work/dock/Dock.qml"
+cp -r "$here/package/qml/components/bar/yu-bar/app/colorschemes" "$work/colorschemes"
 cp "$here/dev/dock-e2e.qml" "$work/Driver.qml"
 mkdir -p "$work/config/yu-panda" "$work/config/ryoku" "$work/dock/stubs"
 echo '{"language":"en"}' > "$work/config/ryoku/shell.json"

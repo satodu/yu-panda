@@ -822,10 +822,11 @@ Item {
         s(100, () => { driver.hover.close(); driver.click("volume"); });
         s(900, () => {
             const worn = driver.find(driver.desk.panelFrame, "decor");
-            driver.check("Brutalismo and Galdr decorate their panels, Shizuka keeps its wash",
-                (worn !== null) === !driver.desk.look.ink && (worn === null || worn.panel === "sound"));
+            const plain = driver.desk.look.ink || driver.desk.look.adw;
+            driver.check("Brutalismo and Galdr decorate their panels; Shizuka and Adwaita keep them plain",
+                (worn !== null) === !plain && (worn === null || worn.panel === "sound"));
             driver.check("with a free strip under the content", driver.desk.panelFrame.foot
-                === (driver.desk.look.ink ? 0 : 34));
+                === (plain ? 0 : 34));
             driver.hover.close();
         });
 

@@ -5,9 +5,11 @@
 
 # bar_stage <work-dir> [bar-source-dir]
 bar_stage() {
-  local work="$1" src="${2:-$here/barstyles/yu-bar}"
+  local work="$1" src="${2:-$here/package/qml/components/bar/yu-bar}"
   rm -rf "$work/bar" "$work/shell" "$work/config" "$work/state" "$work/runtime"
   cp -rL "$src" "$work/bar"
+  # the entry is Main.qml in the component; the drivers instantiate Scene
+  mv "$work/bar/Main.qml" "$work/bar/Scene.qml"
   cp -r "$here/dev/bar-stubs/shell" "$work/shell"
   mkdir -p "$work/config/yu-panda" "$work/config/ryoku" "$work/state/yu-panda" "$work/runtime"
   chmod 700 "$work/runtime"

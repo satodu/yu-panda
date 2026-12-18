@@ -13,7 +13,7 @@ fingerprint() { { for d in "$real" "$state"; do [ -d "$d" ] && find "$d" -type f
 before="$(fingerprint)"
 status=0
 # a third field is the screen, for a monitor that stands upright
-for run in oriental-brutalismo:centered galdr:fullscreen shizuka:centered shizuka:fullscreen \
+for run in oriental-brutalismo:centered galdr:fullscreen shizuka:centered shizuka:fullscreen adwaita:centered adwaita:fullscreen \
     oriental-brutalismo:fullscreen:1080x1920 galdr:fullscreen:1080x1920 shizuka:fullscreen:1200x1920; do
   IFS=: read -r style mode size <<<"$run"
   size="${size:-1920x1080}"
@@ -28,7 +28,7 @@ for run in oriental-brutalismo:centered galdr:fullscreen shizuka:centered shizuk
   printf '{"style":"%s"}\n' "$style" > "$work/config/yu-panda/style.json"
   printf '{"mode":"%s","engine":"google","iconSize":"medium","mystery":7,"styles":{"%s":{"mode":"%s"},"%s":{"iconSize":"tiny"}}}\n' \
     "$other_mode" "$style" "$mode" "$other_style" > "$work/config/yu-panda/launcher.json"
-  cp -rL "$here/launchers/yu-launcher" "$work/launcher"
+  cp -rL "$here/package/qml/components/launcher/yu-launcher" "$work/launcher"
   cp "$here/dev/launcher-e2e.qml" "$work/launcher/Driver.qml"
   python3 - "$work/launcher" <<'PY'
 import re, sys

@@ -12,10 +12,11 @@ status=0
 
 mkdir -p "$work/osd" "$work/runtime"
 chmod 700 "$work/runtime"
-"$here/dev/osd-stage.sh" yu-osd "$work/osd"
+cp -r "$here/package/qml/components/osd/yu-osd/." "$work/osd/"
+mv "$work/osd/Main.qml" "$work/osd/Osd.qml"
 cp "$here/dev/osd-e2e.qml" "$work/shell.qml"
 
-for style in oriental-brutalismo galdr shizuka; do
+for style in oriental-brutalismo galdr shizuka adwaita; do
   rm -rf "$work/config" "$work/state"
   mkdir -p "$work/config/yu-panda" "$work/config/ryoku" "$work/state"
   printf '{"style":"%s"}\n' "$style" > "$work/config/yu-panda/style.json"

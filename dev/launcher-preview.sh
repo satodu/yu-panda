@@ -11,10 +11,10 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 out="$(mkdir -p "${1:-${TMPDIR:-/tmp}/yu-launcher-preview}" && cd "${1:-${TMPDIR:-/tmp}/yu-launcher-preview}" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-cp -rL "$here/launchers/yu-launcher" "$work/launcher"
+cp -rL "$here/package/qml/components/launcher/yu-launcher" "$work/launcher"
 cp "$here/dev/launcher-preview.qml" "$work/shell.qml"
 
-IFS=' ' read -r -a styles <<<"${YU_STYLES:-oriental-brutalismo galdr shizuka}"
+IFS=' ' read -r -a styles <<<"${YU_STYLES:-oriental-brutalismo galdr shizuka adwaita}"
 IFS=' ' read -r -a modes <<<"${YU_MODES:-centered fullscreen}"
 IFS='|' read -r -a queries <<<"${YU_QUERIES:-_|fi}"
 for style in "${styles[@]}"; do
@@ -24,7 +24,7 @@ for style in "${styles[@]}"; do
       name="$style-$mode${query:+-search}"
       scheme=""
       if [ -n "${YU_OWN_SCHEME:-}" ]; then
-        for f in "$here/colorschemes"/*/*.json; do
+        for f in "$here/package/qml/components/bar/yu-bar/app/colorschemes"/*/*.json; do
           case "$(echo "$(basename "$f" .json)" | tr 'A-Z ' 'a-z-')" in "yu-$style") scheme="$f" ;; esac
         done
       fi

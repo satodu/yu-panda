@@ -11,15 +11,18 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$work" "$stage"' EXIT
 before="$(bar_fingerprint)"
 status=0
-"$here/dev/sidebar-stage.sh" yu-menu "$stage"
+cp -r "$here/package/qml/components/sidebar/yu-menu/." "$stage/"
+mv "$stage/Main.qml" "$stage/Sidebar.qml"
 
-for style in oriental-brutalismo galdr shizuka; do
+for style in oriental-brutalismo galdr shizuka adwaita; do
   # the stand-ins replace what the bar's copy would touch on this machine
-  bar_stage "$work" "$stage/shared"
+  bar_stage "$work"
   rm -rf "$work/menu"
   cp -r "$stage" "$work/menu"
   rm -rf "$work/menu/shared"
   mv "$work/bar" "$work/menu/shared"
+  # the menu ships the bar without its entry, README, assets, phone reader and settings app
+  rm -rf "$work/menu/shared/Scene.qml" "$work/menu/shared/assets" "$work/menu/shared/bin" "$work/menu/shared/app"
   cp "$here/dev/sidebar-e2e.qml" "$work/shell.qml"
   printf '{"style":"%s"}\n' "$style" > "$work/config/yu-panda/style.json"
   echo '{"language":"en"}' > "$work/config/ryoku/shell.json"

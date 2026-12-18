@@ -1,0 +1,2 @@
+name = "Yu Menu"
+exclude = ["qml/components/bar/yu-bar/bin/kde-poll.sh", "qml/components/bar/yu-bar/app/shell.qml"]

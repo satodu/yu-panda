@@ -17,11 +17,18 @@ function load(path, names) {
     return new Function(src + "\nreturn {" + names.join(",") + "};")();
 }
 
-// QML and JS files of a part; links lead to other parts, which are read as theirs
+// Copies dev/sync-shared.sh keeps inside Yu Settings; their source is read as theirs
+const synced = path => path.includes("yu-bar/app/")
+    && (/\/(dockparts|launcherlib|launcherassets|styles)(\/|$)/.test(path)
+        || /app\/(BaseLook|parts\/Surface|parts\/Poly|preview\/modules\/notifications\/NotificationCard)\.qml$/.test(path));
+
+// QML and JS files of a part
 function sources(dir) {
     const out = [];
     for (const name of readdirSync(join(root, dir))) {
         const path = join(dir, name);
+        if (synced(path))
+            continue;
         const stat = lstatSync(join(root, path));
         if (stat.isDirectory())
             out.push(...sources(path));
@@ -51,12 +58,12 @@ function used(dir) {
 }
 
 const parts = [
-    { dir: "app", strings: "app/strings.js", extra: [] },
+    { dir: "package/qml/components/bar/yu-bar/app", strings: "package/qml/components/bar/yu-bar/app/strings.js", extra: [] },
     {
-        dir: "launchers/yu-launcher", strings: "launchers/yu-launcher/lib/strings.js",
-        extra: load("launchers/yu-launcher/lib/search.js", ["CATEGORIES"]).CATEGORIES.map(c => c.label)
+        dir: "package/qml/components/launcher/yu-launcher", strings: "package/qml/components/launcher/yu-launcher/lib/strings.js",
+        extra: load("package/qml/components/launcher/yu-launcher/lib/search.js", ["CATEGORIES"]).CATEGORIES.map(c => c.label)
     },
-    { dir: "docks/yu-dock", strings: "docks/yu-dock/lib/strings.js", extra: [] }
+    { dir: "package/qml/components/dock/yu-dock", strings: "package/qml/components/dock/yu-dock/lib/strings.js", extra: [] }
 ];
 
 const holes = text => (text.match(/%\d/g) || []).sort().join();
@@ -95,7 +102,7 @@ for (const part of parts) {
 }
 
 test("the translator: English by default, base language as fallback", () => {
-    const T = load("styles/i18n.js", ["tr"]);
+    const T = load("package/qml/components/bar/yu-bar/styles/i18n.js", ["tr"]);
     const catalog = { pt_BR: { "%1 results": "%1 resultados" } };
     assert.equal(T.tr(catalog, "en", "%1 results", [3]), "3 results");
     assert.equal(T.tr(catalog, "pt_BR", "%1 results", [3]), "3 resultados");

@@ -16,7 +16,8 @@ status=0
 
 mkdir -p "$work/card" "$work/runtime"
 chmod 700 "$work/runtime"
-"$here/dev/notification-stage.sh" yu-card "$work/card"
+cp -r "$here/package/qml/components/notification/yu-card/." "$work/card/"
+mv "$work/card/Main.qml" "$work/card/Card.qml"
 # a copy that follows links, so writing the stand-in cannot reach the shipped file
 cp -rL "$shipped" "$work/shell"
 for other in "$(dirname "$shipped")"/*/; do
@@ -39,7 +40,7 @@ Singleton {
 QML
 cp "$here/dev/notification-e2e.qml" "$work/shell.qml"
 
-for style in oriental-brutalismo galdr shizuka; do
+for style in oriental-brutalismo galdr shizuka adwaita; do
   rm -rf "$work/config" "$work/state"
   mkdir -p "$work/config/yu-panda" "$work/config/ryoku" "$work/state"
   printf '{"style":"%s"}\n' "$style" > "$work/config/yu-panda/style.json"

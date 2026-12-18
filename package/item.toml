@@ -1,0 +1,49 @@
+#:schema https://raw.githubusercontent.com/Ryoku-dev/ryostore/main/schema/item.schema.json
+
+id = "yu-panda"
+name = "Yu Panda"
+version = "0.1.0"
+summary = "One hand-drawn look in three styles"
+description = "A top bar, dock, launcher, volume pill, notification card and Super+Escape menu drawn in Oriental Brutalismo, Galdr, Shizuka and Adwaita, with four matching colour schemes."
+license = "GPL-3.0-or-later"
+authors = ["Panda"]
+tags = ["bar", "dock", "launcher"]
+origin = "ryoku-original"
+repo = "https://github.com/satodu/ryoku-other-yu-panda"
+ryoku = "2.0"
+preview = "preview.webp"
+screenshots = []
+
+[requires]
+windowManager = "hyprland"
+reason = "Written and tested on Hyprland only."
+
+[shell]
+entry = "qml/components/bar/yu-bar/Main.qml"
+standaloneBar = true
+componentsOnly = true
+frameHost = "each"
+owns = []
+modules = []
+barScreenshots = []
+barInclude = ["qml/components/bar/yu-bar/app/colorschemes/terminal-dark", "qml/components/bar/yu-bar/app/launcherassets"]
+
+[[provides.colorscheme]]
+id = "yu-galdr"
+name = "Yu Galdr"
+file = "data/colorschemes/yu-galdr.json"
+
+[[provides.colorscheme]]
+id = "yu-oriental-brutalismo"
+name = "Yu Oriental Brutalismo"
+file = "data/colorschemes/yu-oriental-brutalismo.json"
+
+[[provides.colorscheme]]
+id = "yu-shizuka"
+name = "Yu Shizuka"
+file = "data/colorschemes/yu-shizuka.json"
+
+[[provides.colorscheme]]
+id = "yu-adwaita"
+name = "Yu Adwaita"
+file = "data/colorschemes/yu-adwaita.json"

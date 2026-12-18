@@ -12,7 +12,7 @@ trap 'if [ -n "${KEEP:-}" ]; then echo "kept $work"; else rm -rf "$work"; fi' EX
 before="$(bar_fingerprint)"
 status=0
 
-IFS=' ' read -r -a styles <<<"${YU_STYLES:-oriental-brutalismo galdr shizuka}"
+IFS=' ' read -r -a styles <<<"${YU_STYLES:-oriental-brutalismo galdr shizuka adwaita}"
 for style in "${styles[@]}"; do
   bar_stage "$work" "${YU_BAR:-}"
   printf '{"style":"%s"}\n' "$style" > "$work/config/yu-panda/style.json"

@@ -1,14 +1,29 @@
 # Workflow
 
-## Edit, apply, test
+## Edit, check, install
 
-1. Edit files in this repo (never in `~/.config/quickshell` or `/usr/share/ryoku`).
-2. `./install.sh` copies them to the overlay, runs `ryoku materialize` and
-   `ryoku-shell reload`.
-3. If the shell crashes once during reload ("Not restarting to avoid a crash
+1. Edit files under `package/` in this repo (never in `~/.config/quickshell` or
+   `/usr/share/ryoku`). If the file is a shared copy (`styles/`, `shared/`,
+   `app/launcherlib`, `app/dockparts`, `app/colorschemes` and similar), edit its
+   source instead and run `dev/sync-shared.sh`. See `AGENTS.md`, "Shared code".
+2. Check the copies and the package:
+
+   ```sh
+   dev/package-local.sh check     # sync-shared --check, then ryostore test package --check
+   ```
+
+3. Install on this machine to see it run. This selects nothing and publishes
+   nothing:
+
+   ```sh
+   dev/package-local.sh install   # sync-shared, git add package, ryostore test package
+   ```
+
+4. Remove it again when done: `dev/package-local.sh remove`.
+5. If the shell crashes once during reload ("Not restarting to avoid a crash
    loop" or an OpenSSL / `QCryptographicHash` error), wait a few seconds; the
    daemon restarts it. Confirm with `hyprctl layers | grep ryoku-widgets`.
-4. Test notifications (popups do not show while Do Not Disturb is on; check
+6. Test notifications (popups do not show while Do Not Disturb is on; check
    `"dnd"` in `~/.local/state/ryoku/flags.json`):
 
    ```sh
@@ -17,26 +32,37 @@
    ```
 
    Avoid `-A`: it blocks the terminal waiting for a click.
-5. Errors: `journalctl --user -u ryoku-shell --since "-1min" | rg -i notif`,
+7. Errors: `journalctl --user -u ryoku-shell --since "-1min" | rg -i notif`,
    `qs log -c shell -f`.
 
-## Test the app, the launcher and the dock settings
+## Test the components
 
-All run off screen against temporary settings; they do not touch the desktop.
+The tests run off screen against temporary settings; they do not touch the
+desktop. The e2e scripts copy one component to a temp dir and rename its
+`Main.qml` to the name their driver uses (`Scene`, `Dock`, `Osd`, `Sidebar`,
+`Card`).
 
 ```sh
-node --test dev/launcher-lib.test.mjs   # merge rules and launcher logic
+node --test dev/app-i18n.test.mjs dev/launcher-lib.test.mjs dev/bar-lib.test.mjs
 dev/app-e2e.sh <out-dir>                # clicks through Yu Settings, renders every page
 dev/launcher-e2e.sh                     # keys and per-style options in the launcher
+dev/dock-e2e.sh                         # dock on all four edges
 dev/dock-prefs-e2e.sh                   # the dock follows style and file
+dev/bar-e2e.sh                          # top bar, panels, power, calendar and phone
+dev/notification-e2e.sh                 # the notification card
+dev/osd-e2e.sh                          # the volume and brightness pill
+dev/sidebar-e2e.sh                      # the Super+Escape menu
 ```
+
+Known failures that predate the restructure are listed in `AGENTS.md`, "Tests".
+Do not count them as new regressions.
 
 ## Undo
 
-- One overlay file: `ryoku reset quickshell/shell/<path-inside-shell>`.
-- Whole card: reset `modules/notifications/NotificationCard.qml` and
-  `NotificationPopups.qml`, delete `WindowRounding.js` from the overlay, reset
-  `services/Notifs.qml`, then `ryoku materialize` and `ryoku-shell reload`.
+- The item is not in the desktop unless installed. `dev/package-local.sh remove`
+  takes it off this machine.
+- Nothing is edited by hand: the package loop writes only through `ryostore`, so
+  there is no overlay file to reset.
 
 ## Keeping up with Ryoku updates
 
@@ -44,19 +70,21 @@ Ryoku may change the shipped files this repo forks. After a `ryoku update`:
 
 ```sh
 diff /usr/share/ryoku/config/quickshell/shell/modules/notifications/NotificationCard.qml \
-     notifications/NotificationCard.qml
+     package/qml/components/notification/yu-card/Main.qml
 ```
 
-Port new properties, signals, imports or behaviour into the fork, keep the style,
-rerun `./install.sh`. Same for `NotificationPopups.qml` and `services/Notifs.qml`.
-`ryoku doctor` reports drift.
+Port new properties, signals, imports or behaviour into the fork, and keep the
+style. Run `dev/package-local.sh check` afterwards. The same comparison applies
+to the popup column and the `Notifs` service when those forks change. `ryoku doctor`
+reports drift.
 
 ## Working from Orca
 
 This repo is meant to be opened as an Orca workspace. Keep changes small and
-independent per folder (`docks/<id>/`, `notifications/`, `services/`), so
-several agents or worktrees do not collide. Docs live in `docs/`; update
-`ROADMAP.md` when a piece lands.
+independent per component (`package/qml/components/<kind>/<id>/`), so several
+agents or worktrees do not collide. Shared code is the exception: change its
+source once, then run `dev/sync-shared.sh` in the same change. Docs live in
+`docs/`; update `ROADMAP.md` when a piece lands.
 
 ## Git
 
