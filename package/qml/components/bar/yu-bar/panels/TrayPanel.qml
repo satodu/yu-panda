@@ -42,7 +42,7 @@ PanelBody {
                     chamfer: root.look.chamfer
                     fill: area.containsMouse ? root.look.hoverFill : root.look.alpha(root.look.raised, 0.7)
                     stroke: root.look.ink ? root.look.text : root.look.accent
-                    line: area.containsMouse ? 1.4 : 0
+                    line: area.containsMouse && !root.look.adw ? 1.4 : 0
                 }
                 TrayIcon {
                     anchors.horizontalCenter: parent.horizontalCenter

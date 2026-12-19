@@ -79,6 +79,7 @@ Item {
         height: root.band
         color: root.look.surface
         Rectangle {
+            visible: !root.look.adw
             anchors.bottom: parent.bottom
             width: parent.width
             height: 1

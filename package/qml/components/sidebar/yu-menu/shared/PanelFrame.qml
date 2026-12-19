@@ -168,7 +168,7 @@ Item {
                 chamfer: root.look.galdr ? 14 : 0
                 fill: root.look.surface
                 stroke: root.look.line
-                line: 1
+                line: root.look.adw ? 0 : 1
             }
             Loader {
                 anchors.fill: parent

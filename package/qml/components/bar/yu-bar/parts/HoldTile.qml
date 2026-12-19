@@ -163,7 +163,7 @@ Item {
                 // mix() drops alpha, so the hairline is faded here instead
                 stroke: root.look.alpha(root.look.mix(root.look.text, root.look.accent, root.near),
                     0.12 + 0.48 * root.near)
-                line: 1
+                line: root.look.adw ? 0 : 1
             }
             // Shizuka's circle turns a little under the pointer, and darkens
             Mark {

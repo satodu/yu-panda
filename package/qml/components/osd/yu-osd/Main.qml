@@ -130,7 +130,7 @@ Item {
             chamfer: look.galdr ? 14 : 0
             fill: look.surface
             stroke: look.line
-            line: 1
+            line: look.adw ? 0 : 1
         }
         Mark {
             visible: look.galdr

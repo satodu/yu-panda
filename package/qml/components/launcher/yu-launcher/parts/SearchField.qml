@@ -42,8 +42,8 @@ Item {
     TextInput {
         id: input
         anchors {
-            left: parent.left; leftMargin: root.look.ink ? 12 : 24
-            right: esc.visible ? esc.left : parent.right; rightMargin: 16
+            left: parent.left; leftMargin: root.look.ink ? 12 : root.look.adw ? 40 : 24
+            right: closeIcon.visible ? closeIcon.left : esc.visible ? esc.left : parent.right; rightMargin: 16
             verticalCenter: parent.verticalCenter
         }
         clip: true
@@ -103,7 +103,7 @@ Item {
             visible: input.text.length === 0
             horizontalAlignment: input.horizontalAlignment
             verticalAlignment: Text.AlignVCenter
-            leftPadding: root.centred && root.look.ink ? 0 : 10
+            leftPadding: root.centred && root.look.ink ? 0 : root.look.adw ? 0 : 10
             elide: Text.ElideRight
             text: root.look.ink ? root.look.t("what are you looking for?") : root.look.t("Search apps and files…")
             color: root.look.galdr ? root.look.mix(root.look.surface, root.look.text, 0.45) : root.look.muted
@@ -111,6 +111,23 @@ Item {
         }
     }
 
+    GIcon {
+        id: searchIcon
+        visible: root.look.adw
+        anchors { left: parent.left; leftMargin: 18; verticalCenter: parent.verticalCenter }
+        glyph: "search"
+        size: 16
+        tone: root.look.muted
+    }
+    GIcon {
+        id: closeIcon
+        visible: root.look.adw && root.closeMark
+        anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+        glyph: "close"
+        size: 14
+        tone: root.look.muted
+        MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: root.dismiss() }
+    }
     Meta {
         id: esc
         visible: !root.look.ink && !root.look.adw && root.closeMark

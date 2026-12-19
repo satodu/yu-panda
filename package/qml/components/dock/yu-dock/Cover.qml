@@ -69,8 +69,15 @@ Item {
         clip: true
     }
 
+    GIcon {
+        visible: !cover.ready && cover.look.adw
+        anchors.centerIn: parent
+        glyph: "note"
+        size: Math.round(cover.side * 0.46)
+        tone: cover.look.alpha(cover.look.text, 0.72)
+    }
     Text {
-        visible: !cover.ready
+        visible: !cover.ready && !cover.look.adw
         anchors.centerIn: parent
         text: cover.look.has("runes") ? "ᛋ" : "音"
         font.family: cover.look.has("runes") ? cover.look.runeFamily

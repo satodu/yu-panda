@@ -339,7 +339,7 @@ Item {
         facet: 8
         fill: appLook.surface
         stroke: root.failed ? appLook.alarm : appLook.lineStrong
-        line: 1
+        line: root.failed || !appLook.adw ? 1 : 0
         Label {
             id: status
             anchors.centerIn: parent

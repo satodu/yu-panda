@@ -45,7 +45,7 @@ Surface {
             radius: root.look.ink ? 24 : root.look.style.radius
             chamfer: root.look.galdr ? 10 : 0
             fill: root.look.brutal ? root.look.alpha(root.look.accent, 0.12) : root.look.raised
-            line: root.look.brutal ? 0 : 1
+            line: root.look.brutal || root.look.adw ? 0 : 1
             stroke: root.look.galdr ? root.look.accent : root.look.line
         }
         Poly {

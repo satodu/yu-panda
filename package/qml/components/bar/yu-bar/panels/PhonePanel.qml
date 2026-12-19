@@ -210,7 +210,7 @@ PanelBody {
                     }
                     fill: tint
                     stroke: root.look.brutal || root.look.galdr ? root.look.accent : root.look.text
-                    line: area.containsMouse || tile.busy ? 1.5 : 0
+                    line: (area.containsMouse && !root.look.adw) || tile.busy ? 1.5 : 0
                 }
                 // ringing: the style's rings spreading from the icon
                 Repeater {

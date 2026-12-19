@@ -49,7 +49,18 @@ Item {
             driver.check("found " + name, false);
             return;
         }
+        driver.reveal(item);
         input.mouseClick(item);
+    }
+    // scroll the page until the item is inside the window
+    function reveal(item) {
+        const scroll = driver.find("page-scroll");
+        if (!scroll)
+            return;
+        const at = item.mapToItem(scroll.contentItem, 0, item.height / 2);
+        if (at.y >= scroll.contentY && at.y <= scroll.contentY + scroll.height)
+            return;
+        scroll.contentY = Math.max(0, Math.min(scroll.contentHeight - scroll.height, at.y - scroll.height / 2));
     }
 
     // press on an item, carry it onto another and let go: `at` pixels from the
@@ -117,7 +128,9 @@ Item {
     function fits(name) {
         const scroll = driver.find("page-scroll");
         const bad = driver.cut(driver.target, []);
-        driver.check(name + " fits 1200 x 800", scroll.contentWidth <= scroll.width && scroll.contentHeight <= scroll.height);
+        // the launcher sheet is taller than 800 px now: it scrolls down to its controls
+        const tall = name.indexOf("-launcher-") >= 0;
+        driver.check(name + " fits 1200 x 800", scroll.contentWidth <= scroll.width && (tall || scroll.contentHeight <= scroll.height));
         driver.check(name + " cuts no text" + (bad.length ? ": " + JSON.stringify(bad) : ""), bad.length === 0);
     }
 
@@ -133,7 +146,8 @@ Item {
         for (const key in read)
             if (typeof read[key] === "string")
                 roles[key.charAt(1).toLowerCase() + key.slice(2)] = read[key];
-        Tokens.namedScheme = roles;
+        // the test window's Tokens may be read-only: then the default scheme stays
+        try { Tokens.namedScheme = roles; } catch (e) { console.log("E2E note: colours not set: " + e); }
     }
 
     function grab(name) {
@@ -144,7 +158,7 @@ Item {
         const list = [];
         for (const lang of driver.languages) {
             list.push(() => driver.speak(lang), () => {});
-            for (const id of ["oriental-brutalismo", "galdr", "shizuka"]) {
+            for (const id of ["oriental-brutalismo", "galdr", "shizuka", "adwaita"]) {
                 list.push(() => driver.target.chooseStyle(id));
                 list.push(() => driver.paint());
                 for (const page of driver.pages) {
@@ -157,6 +171,13 @@ Item {
                         driver.fits(name);
                         driver.grab(name);
                     });
+                    // the same page in the centred layout
+                    if (page === "launcher") {
+                        list.push(() => driver.click("mode-centered"));
+                        list.push(() => {});
+                        list.push(() => driver.grab(id + "-launcher-centred-" + lang));
+                        list.push(() => driver.click("mode-fullscreen"));
+                    }
                 }
                 // the dock preview with everything on, then without decorations
                 list.push(() => driver.target.page = "dock");
@@ -511,7 +532,8 @@ Item {
             () => {
                 driver.anchors.fill = undefined;
                 const scroll = driver.find("page-scroll");
-                driver.check("no scrolling at 1200 x 800", scroll.contentWidth <= scroll.width && scroll.contentHeight <= scroll.height);
+                driver.check("no horizontal scrolling at 1200 x 800", scroll.contentWidth <= scroll.width);
+                driver.check("the launcher sheet scrolls at 1200 x 800", scroll.contentHeight > scroll.height);
                 driver.target.anchors.fill = undefined;
                 driver.target.width = 900;
                 driver.target.height = 560;

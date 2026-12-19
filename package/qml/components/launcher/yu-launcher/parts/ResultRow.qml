@@ -116,7 +116,7 @@ Item {
         id: mark
         anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter }
         look: root.look
-        text: root.selected ? "↵" : root.look.ink || root.look.adw ? ""
+        text: root.selected ? (root.look.adw ? "" : "↵") : root.look.ink || root.look.adw ? ""
             : (root.look.galdr ? "C-" : "") + String(root.number).padStart(2, "0")
         font.pixelSize: root.selected ? 15 : 11
         color: root.selected ? (root.look.galdr ? root.look.accent : root.look.selectedText) : root.look.muted

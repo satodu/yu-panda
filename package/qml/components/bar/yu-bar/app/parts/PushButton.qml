@@ -38,7 +38,7 @@ Pressable {
         }
         fill: face.tint
         stroke: face.edge
-        line: root.primary ? 0 : 1
+        line: root.primary || root.look.adw ? 0 : 1
         opacity: root.look.ink && root.down ? 0.72 : root.primary && root.hovered ? 0.9 : 1
         Behavior on opacity { NumberAnimation { duration: root.look.hoverMs } }
     }

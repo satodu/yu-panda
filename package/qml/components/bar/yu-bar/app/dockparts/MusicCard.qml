@@ -215,11 +215,15 @@ Item {
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: card.runes ? "ᛋᛟᛝ" : card.cut ? "再生中" : "音楽"
-                    font.family: card.runes ? card.look.runeFamily : card.cut ? card.look.cjkSans : card.look.cjkSerif
+                    text: card.runes ? "ᛋᛟᛝ"
+                        : card.look.adw ? Translate.tr(Strings.CATALOG, I18n.lang, "Now playing")
+                        : card.cut ? "再生中" : "音楽"
+                    font.family: card.runes ? card.look.runeFamily
+                        : card.look.adw ? card.look.family
+                        : card.cut ? card.look.cjkSans : card.look.cjkSerif
                     font.pixelSize: card.f(card.runes ? 13 : 12)
-                    font.weight: card.cut ? Font.Bold : Font.Normal
-                    font.letterSpacing: card.u(card.settle ? 4 : 2)
+                    font.weight: card.look.adw ? Font.DemiBold : card.cut ? Font.Bold : Font.Normal
+                    font.letterSpacing: card.look.adw ? 0 : card.u(card.settle ? 4 : 2)
                     color: card.facet ? card.look.accent : card.look.text
                 }
                 // equal dots after the word
@@ -315,7 +319,7 @@ Item {
 
             // cut: katakana down the free column, dots, and the seal
             Column {
-                visible: card.cut
+                visible: card.cut && !card.look.adw
                 x: card.u(222)
                 y: card.u(46)
                 width: card.u(46)

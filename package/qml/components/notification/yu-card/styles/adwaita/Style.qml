@@ -19,7 +19,7 @@ QtObject {
 
     readonly property string fontFamily: "Adwaita Sans"
     readonly property string displayFamily: "Adwaita Sans"
-    readonly property string monoFamily: "Adwaita Sans"
+    readonly property string monoFamily: "Adwaita Mono"
     readonly property int fontWeight: 400
     readonly property real letterSpacing: 0
     readonly property bool uppercaseLabels: false

@@ -57,7 +57,7 @@ Item {
             }
             fill: tint
             stroke: root.look.selectedLine
-            line: area.containsMouse && !root.on && !root.look.brutal ? 1 : 0
+            line: area.containsMouse && !root.on && !root.look.brutal && !root.look.adw ? 1 : 0
         }
         // Galdr's light: crossing as the tile arrives, and when it is lit
         Plate {

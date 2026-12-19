@@ -53,7 +53,7 @@ FocusScope {
         look: root.look
         fill: root.look.surface
         stroke: root.look.lineStrong
-        line: 1
+        line: root.look.adw ? 0 : 1
 
         MouseArea { anchors.fill: parent }
 
@@ -133,7 +133,7 @@ FocusScope {
                         facet: 8
                         fill: root.look.card
                         stroke: root.look.line
-                        line: 1
+                        line: root.look.adw ? 0 : 1
                     }
                     Image {
                         visible: !cell.fileIsDir

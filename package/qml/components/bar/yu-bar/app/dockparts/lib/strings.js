@@ -8,6 +8,8 @@ var CATALOG = {
         // the name tag of the launcher button
         "Applications": "Aplicativos",
         // a radio stream, on the music card
-        "LIVE": "AO VIVO"
+        "LIVE": "AO VIVO",
+        // the header of the music card, in the Adwaita look
+        "Now playing": "Tocando agora"
     }
 };

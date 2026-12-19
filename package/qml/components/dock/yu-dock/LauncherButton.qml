@@ -63,11 +63,18 @@ Item {
         Rectangle {
             visible: button.seal
             anchors.fill: parent
-            anchors.margins: button.look.px(3)
-            radius: Math.max(1, button.look.px(2))
+            anchors.margins: button.look.adw ? 0 : button.look.px(3)
+            radius: button.look.adw ? button.look.px(9) : Math.max(1, button.look.px(2))
             color: button.look.alpha(button.look.accent, 0.12 + 0.20 * button.glide)
-            border.width: Math.max(1, Math.round(2 * button.look.k))
+            border.width: button.look.adw ? 0 : Math.max(1, Math.round(2 * button.look.k))
             border.color: button.look.alpha(button.look.accent, 0.80 + 0.20 * button.glide)
+        }
+        GIcon {
+            anchors.centerIn: parent
+            visible: button.look.adw
+            glyph: "grid"
+            size: Math.round(box.width * 0.5)
+            tone: button.look.accent
         }
 
         // ── facet: a solid plate cut at two corners ─────────────────────
@@ -142,6 +149,7 @@ Item {
 
         Text {
             anchors.centerIn: parent
+            visible: !button.look.adw
             text: button.glyph
             textFormat: Text.PlainText
             color: button.rune ? button.look.plateInk : button.look.accent

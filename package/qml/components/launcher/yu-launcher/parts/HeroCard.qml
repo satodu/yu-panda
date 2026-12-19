@@ -25,9 +25,16 @@ ClippingRectangle {
         "Rain": root.look.t("Rain"), "Drizzle": root.look.t("Drizzle"), "Showers": root.look.t("Showers") })
 
     // stands in while there is no image, or it fails to load
+    GIcon {
+        anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -40 }
+        visible: photo.status !== Image.Ready && root.look.adw
+        glyph: "grid"
+        size: Math.min(root.width, root.height) * 0.3
+        tone: root.look.alpha(root.look.text, 0.1)
+    }
     Text {
         anchors { horizontalCenter: parent.horizontalCenter; verticalCenter: parent.verticalCenter; verticalCenterOffset: -40 }
-        visible: photo.status !== Image.Ready
+        visible: photo.status !== Image.Ready && !root.look.adw
         text: root.look.galdr ? root.look.glyphs.charAt(0) : root.look.ink ? root.look.glyphs.charAt(1) : root.look.glyphs.charAt(0)
         color: root.look.alpha(root.look.text, 0.1)
         font.family: root.look.galdr ? root.look.runes : root.look.serif

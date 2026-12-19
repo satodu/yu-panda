@@ -146,7 +146,7 @@ Rectangle {
                     facet: 12
                     fill: root.look.surface
                     stroke: root.look.ink ? root.look.lineStrong : root.look.alpha(root.look.accent, 0.65)
-                    line: 1
+                    line: root.look.adw ? 0 : 1
                 }
                 Meta {
                     x: 16; y: 15
@@ -267,7 +267,7 @@ Rectangle {
                 facet: 10
                 fill: root.look.surface
                 stroke: root.look.lineStrong
-                line: 1
+                line: root.look.adw ? 0 : 1
                 MouseArea { anchors.fill: parent }
                 Column {
                     id: choices

@@ -36,8 +36,16 @@ Item {
         stroke: root.look.accent
         line: root.look.brutal ? 2 : 0
     }
+    GIcon {
+        anchors.centerIn: parent
+        visible: root.look.adw
+        glyph: "grid"
+        size: root.look.px(18)
+        tone: root.look.accentText
+    }
     Text {
         anchors.centerIn: parent
+        visible: !root.look.adw
         text: root.look.glyphs.charAt(0)
         color: root.look.galdr ? root.look.surface
             : root.look.brutal && root.open ? root.look.accentInk : root.look.accentText

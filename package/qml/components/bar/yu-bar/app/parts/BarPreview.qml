@@ -25,7 +25,7 @@ Item {
         facet: 8
         fill: root.islands ? "transparent" : root.look.card
         stroke: root.chosen ? (root.look.ink ? root.look.text : root.look.accent) : root.look.line
-        line: root.chosen ? 2 : 1
+        line: root.chosen ? 2 : root.look.adw ? 0 : 1
     }
     component Group: Item {
         id: group

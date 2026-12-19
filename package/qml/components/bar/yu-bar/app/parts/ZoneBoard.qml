@@ -76,7 +76,7 @@ Item {
         height: implicitHeight
         fill: face.lifted ? board.look.controlFill : face.off ? "transparent" : board.look.surface
         stroke: face.lifted ? board.look.text : board.look.lineStrong
-        line: face.lifted ? 1.5 : 1
+        line: face.lifted ? 1.5 : board.look.adw ? 0 : 1
         readonly property color ink: face.lifted ? board.look.controlInk : face.off ? board.look.muted : board.look.text
         // the grip: six dots
         Grid {
@@ -119,7 +119,7 @@ Item {
             facet: 10
             fill: box.aimed ? board.look.alpha(board.look.accent, 0.14) : box.flat ? "transparent" : board.look.card
             stroke: box.aimed ? board.look.accent : board.look.line
-            line: box.aimed ? 2 : 1
+            line: box.aimed ? 2 : board.look.adw ? 0 : 1
         }
         Meta {
             x: 12

@@ -40,7 +40,7 @@ Item {
         chamfer: root.look.galdr ? 7 : 0
         fill: root.base
         stroke: root.look.lineStrong
-        line: area.containsMouse && !root.on ? 1 : 0
+        line: area.containsMouse && !root.on && !root.look.adw ? 1 : 0
     }
     Shape {
         anchors.fill: parent

@@ -18,7 +18,7 @@ Pressable {
         // the pointer draws the edge out, a choice settles it
         stroke: root.chosen ? (root.look.ink ? root.look.text : root.look.accent)
             : root.hovered ? root.look.lineStrong : root.look.line
-        line: root.chosen ? 2 : root.look.galdr || root.hovered ? 1 : 0
+        line: root.chosen ? 2 : root.look.galdr || (root.hovered && !root.look.adw) ? 1 : 0
     }
     Plate {
         x: root.screenMargin
