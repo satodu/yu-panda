@@ -1,0 +1,13 @@
+{
+  "components": {
+    "bar": "yu-panda",
+    "dock": "yu-dock",
+    "launcher": "yu-launcher",
+    "osd": "yu-osd",
+    "clipboard": "yu-clipboard",
+    "notification": "yu-card",
+    "sidebar": "yu-menu",
+    "powerMenu": "yu-power"
+  },
+  "settings": {}
+}

@@ -63,6 +63,7 @@ var CATALOG = {
         "Be right back": "Já volto",
         "See you tomorrow": "Até amanhã",
         "Log out": "Sair",
+        "Session": "Sessão",
         "Calendar": "Calendário",
         "MMMM d, yyyy": "d 'de' MMMM 'de' yyyy",
         "Tomorrow": "Amanhã",

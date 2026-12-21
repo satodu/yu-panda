@@ -14,6 +14,10 @@
 - Adwaita style: the fourth style, with its own colour scheme.
 - Yu Clipboard: the clipboard panel component (`clipboard/yu-clipboard`).
 
+## Shell plan
+
+Preset, settings and power menu: see [PLANO-SHELL.md](PLANO-SHELL.md).
+
 ## Next (first goal): docks
 
 1. Decide the art concept for dock #1 (Oriental Brutalismo, Galdr or Shizuka).

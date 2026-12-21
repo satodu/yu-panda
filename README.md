@@ -18,6 +18,7 @@ Brutalismo, Galdr, Shizuka and Adwaita.
 | Clipboard panel | clipboard | `package/qml/components/clipboard/yu-clipboard/` |
 | Notification card | notification | `package/qml/components/notification/yu-card/` |
 | Super+Escape menu | sidebar | `package/qml/components/sidebar/yu-menu/` |
+| Power menu | powerMenu | `package/qml/components/powerMenu/yu-power/` |
 
 Each component has its own README in `docs/components/`.
 

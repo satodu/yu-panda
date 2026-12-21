@@ -4,7 +4,7 @@ id = "yu-panda"
 name = "Yu Panda"
 version = "0.1.0"
 summary = "One hand-drawn look in three styles"
-description = "A top bar, dock, launcher, volume pill, notification card and Super+Escape menu drawn in Oriental Brutalismo, Galdr, Shizuka and Adwaita, with four matching colour schemes."
+description = "A top bar, dock, launcher, volume pill, notification card, Super+Escape menu and power menu drawn in Oriental Brutalismo, Galdr, Shizuka and Adwaita, with four matching colour schemes."
 license = "GPL-3.0-or-later"
 authors = ["Panda"]
 tags = ["bar", "dock", "launcher"]
@@ -21,7 +21,6 @@ reason = "Written and tested on Hyprland only."
 [shell]
 entry = "qml/components/bar/yu-bar/Main.qml"
 standaloneBar = true
-componentsOnly = true
 frameHost = "each"
 owns = []
 modules = []
@@ -47,3 +46,8 @@ file = "data/colorschemes/yu-shizuka.json"
 id = "yu-adwaita"
 name = "Yu Adwaita"
 file = "data/colorschemes/yu-adwaita.json"
+
+[[provides.preset]]
+id = "yu-panda-default"
+name = "Yu Panda"
+file = "data/presets/yu-panda-default.json"

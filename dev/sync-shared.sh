@@ -53,6 +53,7 @@ sync() { # <package dir>
   # the two that draw with the bar's look
   copy_bar_parts "$c/osd/yu-osd/shared" Plate.qml Mark.qml Icon.qml Title.qml
   copy_bar_parts "$c/clipboard/yu-clipboard/shared" Plate.qml Mark.qml Title.qml Meta.qml
+  copy_bar_parts "$c/powerMenu/yu-power/shared" Plate.qml Mark.qml Icon.qml Title.qml Meta.qml
   # the menu shares the whole bar, minus what a menu has no use for
   rm -rf "$c/sidebar/yu-menu/shared"
   mkdir -p "$c/sidebar/yu-menu/shared"

@@ -15,7 +15,7 @@ piece by piece.
 Owner: Panda (GitHub `satodu`). Remote: `git@github.com:satodu/yu-panda.git`.
 Local path: `/run/media/panda/panda/Projects/satodu/yu-panda`.
 
-The item is **yu-panda** ("One hand-drawn look in three styles"). It has seven
+The item is **yu-panda** ("One hand-drawn look in three styles"). It has eight
 components, each one a folder under `package/qml/components/<kind>/<id>/`:
 
 | Kind | Component | What it is |
@@ -27,6 +27,7 @@ components, each one a folder under `package/qml/components/<kind>/<id>/`:
 | clipboard | `yu-clipboard` | Clipboard panel. |
 | notification | `yu-card` | Restyled notification card. |
 | sidebar | `yu-menu` | The Super+Escape panel. |
+| powerMenu | `yu-power` | Lock, log out, suspend, restart and shut down on one slip. |
 
 Every component draws in the four styles: **Oriental Brutalismo**, **Galdr**,
 **Shizuka** and **Adwaita**. Four matching colour schemes sit in
@@ -93,6 +94,7 @@ yu-panda/
       clipboard/yu-clipboard/
       notification/yu-card/
       sidebar/yu-menu/
+      powerMenu/yu-power/
                          each has Main.qml and component.toml
   dev/                   local helpers and tests (never part of the item)
     package-local.sh     check | sync | install | remove
@@ -129,6 +131,7 @@ dev/bar-e2e.sh          # top bar, panels, power, calendar and phone
 dev/notification-e2e.sh # the notification card
 dev/osd-e2e.sh          # the volume and brightness pill
 dev/sidebar-e2e.sh      # the Super+Escape menu
+dev/power-e2e.sh        # the power slip, with stubs for the session actions
 ```
 
 The e2e scripts copy one component to a temp dir and rename its `Main.qml` to
