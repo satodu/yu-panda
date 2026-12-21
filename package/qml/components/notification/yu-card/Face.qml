@@ -651,6 +651,11 @@ Rectangle {
     readonly property bool revealing: card.reveal < 1
     // Slide direction follows the corner the popup list anchors to.
     readonly property real slideDir: card.transformOrigin === Item.TopLeft ? -1 : card.transformOrigin === Item.Top ? 0 : 1
+    // "ease" (Adwaita): the card drops in from above. A popup does it with its
+    // reveal; a hosted card, which the shell animates, gets its own short drop.
+    property real hostDrop: 0
+    readonly property real easeLift: card.motionKind !== "ease" ? 0
+        : card.hosted ? card.hostDrop : 1 - card.reveal
     readonly property real revealMs: card.motionKind === "settle" ? Math.min(1200, Math.max(1, Math.round(Motion.dur(520) * card.motionK)))
         : card.motionKind === "bloom" ? Math.round(Motion.dur(380) * card.motionK)
         : card.isFacet ? Math.round(Motion.dur(420) * card.motionK)
@@ -664,6 +669,14 @@ Rectangle {
         to: 1
         duration: Math.max(1, card.revealMs)
         easing.type: card.isCut ? Easing.OutExpo : card.isFacet ? Easing.InOutSine : Easing.OutCubic
+    }
+    NumberAnimation {
+        id: dropAnim
+        target: card
+        property: "hostDrop"
+        to: 0
+        duration: Math.max(1, Math.round(Motion.dur(200) * card.motionK))
+        easing.type: Easing.OutCubic
     }
     Timer {
         // Start after first layout so the wipe geometry has a size.
@@ -687,6 +700,12 @@ Rectangle {
                 card.sweep = 0;
                 sweepAnim.start();
             }
+            // a hosted Adwaita card in the middle drops in; the shell fades it
+            if (card.hosted && card.motionKind === "ease" && card.transformOrigin === Item.Top
+                && !card.reduced && card.motionK > 0) {
+                card.hostDrop = 1;
+                dropAnim.start();
+            }
             return;
         }
         card.reveal = 0;
@@ -698,7 +717,8 @@ Rectangle {
     transform: [
         Translate {
             x: card.isCut ? card.slideDir * (1 - card.reveal) * 28 * card.us : 0
-            y: card.motionKind === "settle" ? -(1 - card.reveal) * 14 * card.us : 0
+            y: card.motionKind === "settle" ? -(1 - card.reveal) * 14 * card.us
+                : -card.easeLift * 24 * card.us
         },
         Scale {
             origin.x: card.width / 2

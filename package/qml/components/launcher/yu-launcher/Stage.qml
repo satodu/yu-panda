@@ -46,7 +46,7 @@ Item {
         move.to = to;
         move.duration = ms;
         move.easing.type = !root.open ? Easing.InCubic : root.look.ink ? Easing.BezierSpline
-            : root.look.galdr ? Easing.InOutSine : Easing.OutExpo;
+            : root.look.galdr ? Easing.InOutSine : root.look.adw ? Easing.OutCubic : Easing.OutExpo;
         move.start();
         if (root.open && root.look.galdr && root.look.sweepMs > 0)
             light.start();
@@ -125,18 +125,28 @@ Item {
         // effect this item's opacity when it starts, which showed the blurred
         // sheet at full strength for the frames before the animation. Never
         // quite zero, so the hidden first frame is still painted.
-        opacity: root.look.ink ? Math.max(0.004, Math.min(1, root.reveal * 1.4)) : 1
+        opacity: root.look.ink ? Math.max(0.004, Math.min(1, root.reveal * 1.4))
+            : root.look.adw ? Math.max(0.004, root.reveal) : 1
 
-        transform: Translate {
-            x: root.look.brutal ? -(1 - root.reveal) * 24 : 0
-            y: root.look.ink ? -(1 - root.reveal) * 14 : 0
-        }
+        // Adwaita (GNOME): no mask, a fade and a small scale about the centre
+        transform: [
+            Translate {
+                x: root.look.brutal ? -(1 - root.reveal) * 24 : 0
+                y: root.look.ink ? -(1 - root.reveal) * 14 : 0
+            },
+            Scale {
+                origin.x: frame.width / 2
+                origin.y: frame.height / 2
+                xScale: root.look.adw ? 0.94 + 0.06 * root.reveal : 1
+                yScale: root.look.adw ? 0.94 + 0.06 * root.reveal : 1
+            }
+        ]
 
         // a layer only while moving: at rest the text is drawn directly
         layer.enabled: root.reveal < 1
         layer.effect: MultiEffect {
             autoPaddingEnabled: false
-            maskEnabled: !root.look.ink
+            maskEnabled: !root.look.ink && !root.look.adw
             maskSource: wipe
             maskThresholdMin: 0.5
             maskSpreadAtMin: 1.0
@@ -169,7 +179,7 @@ Item {
         width: frame.width
         height: frame.height
         visible: false
-        layer.enabled: frame.layer.enabled && !root.look.ink
+        layer.enabled: frame.layer.enabled && !root.look.ink && !root.look.adw
         readonly property real slant: root.look.galdr ? height : 0
         readonly property real edge: root.reveal * (width + slant)
         Shape {

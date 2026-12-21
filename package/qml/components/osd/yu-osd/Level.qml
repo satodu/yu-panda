@@ -72,6 +72,31 @@ Item {
         }
     }
 
+    // ── a GNOME-style track: a rounded bar, past 100% in the boost colour ──
+    Item {
+        anchors.fill: parent
+        visible: root.look.adw
+        Rectangle {
+            x: 0; y: 14
+            width: root.width; height: 6
+            radius: 3
+            color: root.look.alpha(root.look.text, 0.15)
+        }
+        Rectangle {
+            x: 0; y: 14
+            width: root.at; height: 6
+            radius: 3
+            color: root.tone
+        }
+        Rectangle {
+            visible: root.over
+            x: root.unity; y: 14
+            width: Math.max(0, root.at - root.unity); height: 6
+            radius: 3
+            color: root.boost
+        }
+    }
+
     // ── one brush stroke ────────────────────────────────────────────────
     Item {
         anchors.fill: parent
