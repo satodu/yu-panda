@@ -36,7 +36,7 @@ Já entregue: `bar`, `dock`, `launcher`, `osd`, `notification`, `sidebar`, `clip
 
 - [x] `componentsOnly` saiu do `item.toml`: com ela o `ryostore` não aceita preset completo.
   O bar do preset é o id do item (`yu-panda`).
-- [ ] Conferir na tela que o preset aplica as sete peças.
+- [x] Conferido na tela por Panda.
 
 Pronto quando: `dev/package-local.sh check` passa, o preset aparece em Ryoku Settings e
 aplica as sete peças.
@@ -73,7 +73,7 @@ Referência: `shell/modules/power/PowerMenu.qml`, o do Ryoku.
 - [x] Criar `dev/power-e2e.sh`, sem executar nenhuma ação de energia de verdade.
 - [x] Incluir `"powerMenu": "yu-power"` no preset.
 
-Pronto quando: `ryoku-shell power` abre o menu do Yu nos 4 estilos e o e2e passa.
+Pronto (conferido por Panda): `ryoku-shell power` abre o menu do Yu nos 4 estilos e o e2e passa.
 
 ## Depois
 
