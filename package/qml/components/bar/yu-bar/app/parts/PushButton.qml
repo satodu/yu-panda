@@ -26,7 +26,7 @@ Pressable {
         corner: root.look.controlRadius(height)
         facet: 8
         property color tint: root.primary ? root.look.controlFill
-            : root.look.alpha(root.look.text, root.down ? 0.13 : root.hovered ? 0.07 : 0)
+            : root.look.alpha(root.look.text, root.down ? 0.13 : root.hovered ? (root.look.adw ? 0.12 : 0.07) : root.look.adw ? 0.08 : 0)
         Behavior on tint {
             enabled: !root.look.brutal
             ColorAnimation { duration: root.look.hoverMs }

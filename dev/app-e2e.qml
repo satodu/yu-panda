@@ -54,6 +54,17 @@ Item {
     }
     // scroll the page until the item is inside the window
     function reveal(item) {
+        // the style cards sit in a sideways slider: bring the card into its window
+        const slider = driver.find("style-slider");
+        if (slider) {
+            let inside = false;
+            for (let p = item; p && !inside; p = p.parent)
+                inside = p === slider;
+            if (inside) {
+                const across = item.mapToItem(slider.contentItem, item.width / 2, 0);
+                slider.contentX = Math.max(0, Math.min(slider.contentWidth - slider.width, across.x - slider.width / 2));
+            }
+        }
         const scroll = driver.find("page-scroll");
         if (!scroll)
             return;

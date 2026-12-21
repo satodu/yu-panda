@@ -46,7 +46,6 @@ Item {
         visible: page.monitors
         y: 150
         width: Math.min(parent.width, 130 * (page.panel.screenNames.length + 1))
-        spacing: 6
         buttonHeight: 30
         look: page.look
         prefix: "monitor-"
@@ -154,7 +153,6 @@ Item {
                 note: page.look.t("One strip, or loose islands.")
                 Choice {
                     width: Math.min(parent.width, 340)
-                    spacing: 6
                     buttonHeight: 30
                     look: page.look
                     prefix: "format-"
@@ -169,7 +167,6 @@ Item {
                 note: page.look.t("The text stays sharp at every one.")
                 Choice {
                     width: parent.width
-                    spacing: 4
                     buttonHeight: 30
                     look: page.look
                     prefix: "height-"
@@ -196,7 +193,6 @@ Item {
                 note: page.look.t("The quick menu, or the launcher.")
                 Choice {
                     width: Math.min(parent.width, 340)
-                    spacing: 6
                     buttonHeight: 30
                     look: page.look
                     prefix: "left-"
@@ -240,7 +236,6 @@ Item {
                 note: page.look.t("Empty places up to this number.")
                 Choice {
                     width: Math.min(parent.width, 240)
-                    spacing: 6
                     buttonHeight: 30
                     look: page.look
                     prefix: "count-"
@@ -266,7 +261,6 @@ Item {
                 note: page.look.t("Only on the full bar.")
                 Choice {
                     width: Math.min(parent.width, 340)
-                    spacing: 6
                     buttonHeight: 30
                     look: page.look
                     prefix: "window-"
@@ -304,7 +298,6 @@ Item {
                 note: page.look.t("It gives way when the bar is full.")
                 Choice {
                     width: Math.min(parent.width, 340)
-                    spacing: 6
                     buttonHeight: 30
                     look: page.look
                     prefix: "media-"
@@ -330,7 +323,6 @@ Item {
                 note: page.look.t("The one that runs out first shows.")
                 Choice {
                     width: Math.min(parent.width, 340)
-                    spacing: 6
                     buttonHeight: 30
                     look: page.look
                     prefix: "scope-"
@@ -351,7 +343,6 @@ Item {
                 note: page.look.t("The panel shows both either way.")
                 Choice {
                     width: Math.min(parent.width, 340)
-                    spacing: 6
                     buttonHeight: 30
                     look: page.look
                     prefix: "stats-"
@@ -408,7 +399,6 @@ Item {
                 note: page.look.t("The style's, or as each app draws them.")
                 Choice {
                     width: Math.min(parent.width, 340)
-                    spacing: 6
                     buttonHeight: 30
                     look: page.look
                     prefix: "tray-color-"
@@ -423,7 +413,6 @@ Item {
                 note: page.look.t("Within the height of the bar.")
                 Choice {
                     width: Math.min(parent.width, 340)
-                    spacing: 6
                     buttonHeight: 30
                     look: page.look
                     prefix: "tray-size-"

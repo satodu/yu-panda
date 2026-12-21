@@ -1,7 +1,7 @@
 import QtQuick
 
-// The top of a page: where you are, the title, one line about it and, on the
-// pages with options, the reset button.
+// The top of a page: the title and one line about it; on the pages
+// with options, the reset button.
 Item {
     id: root
 
@@ -14,15 +14,8 @@ Item {
 
     implicitHeight: 141
 
-    Meta {
-        y: 33
-        look: root.look
-        text: root.look.style.name + " / " + root.title
-        color: root.look.accentText
-        font.pixelSize: 11
-    }
     Text {
-        y: 52
+        y: 34
         height: 50
         verticalAlignment: Text.AlignVCenter
         text: root.look.caps(root.title)
@@ -35,7 +28,7 @@ Item {
         font.letterSpacing: root.look.titleTrack
     }
     Label {
-        y: 105
+        y: 90
         width: parent.width
         elide: Text.ElideRight
         look: root.look
@@ -47,7 +40,7 @@ Item {
         objectName: "reset"
         visible: root.resettable
         anchors.right: parent.right
-        y: 62
+        y: 46
         width: 201
         look: root.look
         text: root.look.t("Restore default")

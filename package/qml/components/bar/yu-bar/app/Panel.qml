@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "styles"
 import "styles/prefs.js" as Store
 import "launcherlib/config.js" as Config
@@ -143,10 +144,45 @@ Item {
     }
     function pickImage() { picker.open(); }
 
+    // the monitor the notification card goes to; "" is all of them. The card
+    // reads the same file (~/.config/yu-panda/notify.json).
+    readonly property string notifyDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/yu-panda"
+    property string notifyMonitor: ""
+    function readNotify(text) {
+        try { return JSON.parse(text) || {}; } catch (e) { return {}; }
+    }
+    function setNotifyMonitor(key) {
+        root.report(true, null);
+        const data = root.readNotify(notifyFile.text());
+        data.monitor = key;
+        root.notifyMonitor = key;
+        notifyFile.setText(JSON.stringify(data, null, 2) + "\n");
+    }
+
     onPageChanged: {
         root.barMonitor = "";
         flick.contentX = 0;
         flick.contentY = 0;
+    }
+
+    // FileView does not create the folder, and cannot watch a missing one.
+    Process {
+        id: notifyMkdir
+        command: ["mkdir", "-p", root.notifyDir]
+        onExited: notifyFile.reload()
+    }
+
+    FileView {
+        id: notifyFile
+        path: root.notifyDir + "/notify.json"
+        blockLoading: true
+        blockWrites: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.notifyMonitor = String(root.readNotify(notifyFile.text()).monitor || "")
+        onLoadFailed: root.notifyMonitor = ""
+        onSaveFailed: root.saveFailed(notifyFile.path)
     }
 
     Look { id: appLook }
@@ -216,6 +252,11 @@ Item {
         id: fade
         interval: 4000
         onTriggered: root.note = null
+    }
+
+    Component.onCompleted: {
+        root.notifyMonitor = String(root.readNotify(notifyFile.text()).monitor || "");
+        notifyMkdir.running = true;
     }
 
     Rectangle { anchors.fill: parent; color: appLook.surface }
